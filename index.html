@@ -1,1 +1,191 @@
 
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CARDIO-SIM</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101923;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  background: #172b3b;
+  padding: 18px;
+  text-align: center;
+  border-bottom: 2px solid #16c9b0;
+}
+h1 { margin: 0; color: #16c9b0; letter-spacing: 3px; }
+.subtitle { color: #a9bdca; margin-top: 6px; }
+main { padding: 20px; max-width: 1000px; margin: auto; }
+.room {
+  background: #dce8e9;
+  color: #172b3b;
+  border-radius: 12px;
+  padding: 20px;
+  min-height: 330px;
+  position: relative;
+  overflow: hidden;
+}
+.room h2 { margin-top: 0; }
+.table {
+  position: absolute;
+  width: 55%;
+  height: 85px;
+  background: #829ba8;
+  border-radius: 12px;
+  left: 22%;
+  top: 155px;
+}
+.patient {
+  position: absolute;
+  top: 135px;
+  left: 35%;
+  font-size: 55px;
+}
+.monitor {
+  position: absolute;
+  right: 20px;
+  top: 80px;
+  width: 220px;
+  background: #101923;
+  padding: 12px;
+  border-radius: 10px;
+  color: #16e6a8;
+}
+#ecg {
+  width: 100%;
+  height: 65px;
+  background: #06120f;
+  border: 1px solid #16e6a8;
+  border-radius: 5px;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+button {
+  background: #176e75;
+  color: white;
+  border: none;
+  padding: 13px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+button:hover { background: #159b99; }
+#message {
+  background: #172b3b;
+  border-radius: 10px;
+  padding: 18px;
+  margin-top: 20px;
+  min-height: 65px;
+  color: #bcece5;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CARDIO-SIM</h1>
+  <div class="subtitle">Cardiac Surgery Simulator</div>
+</header>
+
+<main>
+  <section class="room">
+    <h2>SALA OPERATORIA 01</h2>
+    <div class="patient">🧑‍⚕️</div>
+    <div class="table"></div>
+
+    <div class="monitor">
+      <strong>MONITOR CARDIACO</strong>
+      <canvas id="ecg"></canvas>
+      <div>FC: <span id="heart">75</span> BPM</div>
+      <div>Stato: <span id="status">STABILE</span></div>
+    </div>
+  </section>
+
+  <h2>Controlli</h2>
+  <div class="tools">
+    <button onclick="checkPatient()">Controlla paziente</button>
+    <button onclick="checkHeart()">Controlla cuore</button>
+    <button onclick="changeHeart()">Simula variazione FC</button>
+    <button onclick="resetGame()">Reset</button>
+  </div>
+
+  <div id="message">
+    Benvenuto in CARDIO-SIM. Inizia controllando il paziente.
+  </div>
+</main>
+
+<script>
+const canvas = document.getElementById("ecg");
+const ctx = canvas.getContext("2d");
+let position = 0;
+let bpm = 75;
+
+function drawECG() {
+  const w = canvas.width = canvas.clientWidth;
+  const h = canvas.height = canvas.clientHeight;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = "#16e6a8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+
+  for (let x = 0; x < w; x++) {
+    let phase = (x + position) % 80;
+    let y = h / 2;
+
+    if (phase > 20 && phase < 27) y -= (phase - 20) * 5;
+    if (phase >= 27 && phase < 32) y += (phase - 27) * 10 - 35;
+    if (phase >= 32 && phase < 38) y -= (38 - phase) * 3;
+
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+
+  ctx.stroke();
+  position += bpm / 75;
+  requestAnimationFrame(drawECG);
+}
+
+function checkPatient() {
+  document.getElementById("message").textContent =
+    "Paziente selezionato. Preparati a valutare i parametri cardiaci.";
+}
+
+function checkHeart() {
+  document.getElementById("message").textContent =
+    "Frequenza cardiaca: " + bpm + " BPM. Monitoraggio in corso.";
+}
+
+function changeHeart() {
+  bpm = bpm === 75 ? 110 : 75;
+  document.getElementById("heart").textContent = bpm;
+  document.getElementById("status").textContent =
+    bpm === 75 ? "STABILE" : "FC ELEVATA";
+  document.getElementById("message").textContent =
+    "Frequenza cardiaca aggiornata: " + bpm + " BPM.";
+}
+
+function resetGame() {
+  bpm = 75;
+  document.getElementById("heart").textContent = 75;
+  document.getElementById("status").textContent = "STABILE";
+  document.getElementById("message").textContent =
+    "Simulazione ripristinata.";
+}
+
+drawECG();
+</script>
+
+</body>
+</html>
+
