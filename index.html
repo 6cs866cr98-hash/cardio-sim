@@ -301,7 +301,11 @@ child.material.metalness = 0;
 
   child.material.needsUpdate = true;
 });
-
+patient.traverse((child) => {
+  if (child.isMesh) {
+    console.log("OGGETTO:", child.name);
+  }
+});
     // Orientamento orizzontale
     patient.rotation.set(-Math.PI / 2, 0, 0);
     patient.scale.set(1, 1, 1);
