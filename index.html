@@ -252,6 +252,14 @@ loader.load(
   
 function(gltf) {
     const patient = gltf.scene;
+  patient.traverse((child) => {
+  if (child.isMesh) {
+    console.log(
+      "Parte:", child.name,
+      "Materiale:", child.material?.name
+    );
+  }
+});
 
     // Orientamento orizzontale
     patient.rotation.set(-Math.PI / 2, 0, 0);
