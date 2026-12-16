@@ -255,12 +255,34 @@ function(gltf) {
   patient.traverse((child) => {
   if (!child.isMesh) return;
 
-if (child.name === "skin_1" || child.name.includes("eye")) {
-    child.material = child.material.clone();
+  child.material = child.material.clone();
+
+  const name = child.name.toLowerCase();
+
+  if (name === "skin_1" || name.includes("eye")) {
     child.material.color.set(0xd9a982);
-    child.material.roughness = 0.85;
-    child.material.needsUpdate = true;
   }
+  else if (name.includes("arter")) {
+    child.material.color.set(0xc62828);
+  }
+  else if (name.includes("vein") || name.includes("vena")) {
+    child.material.color.set(0x2455a4);
+  }
+  else if (name.includes("heart")) {
+    child.material.color.set(0x9e2525);
+  }
+  else if (name.includes("lung")) {
+    child.material.color.set(0xe99a9a);
+  }
+  else if ([
+    "liver", "stomach", "spleen", "pancreas",
+    "kidney_l", "kidney_r", "gallbladder",
+    "small_intestine", "bladder"
+  ].includes(name)) {
+    child.material.color.set(0xb87565);
+  }
+
+  child.material.needsUpdate = true;
 });
 
     // Orientamento orizzontale
