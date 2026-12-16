@@ -146,6 +146,7 @@ button:hover { background: #0aa99a; }
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/meshoptimizer@0.18.1/meshopt_decoder.js"></script>
 <script>
 if (!window.THREE) {
   document.getElementById("message").textContent =
@@ -243,6 +244,8 @@ for (let x of [-0.9,0.9]) {
 // PAZIENTE: MODELLO SEMPLIFICATO
 
 const loader = new THREE.GLTFLoader();
+
+loader.setMeshoptDecoder(MeshoptDecoder);
 
 loader.load(
   './anatomy-male.glb',
