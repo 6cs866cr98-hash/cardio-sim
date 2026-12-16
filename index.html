@@ -254,10 +254,17 @@ function(gltf) {
     const patient = gltf.scene;
   patient.traverse((child) => {
   if (child.isMesh) {
-    console.log(
-      "Parte:", child.name,
-      "Materiale:", child.material?.name
-    );
+    const materials = Array.isArray(child.material)
+      ? child.material
+      : [child.material];
+
+    materials.forEach((mat) => {
+      console.log(
+        child.name,
+        "Colore:", mat.color?.getHexString(),
+        "Texture:", !!mat.map
+      );
+    });
   }
 });
 
