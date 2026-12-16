@@ -242,8 +242,23 @@ for (let x of [-0.9,0.9]) {
 
 // PAZIENTE: MODELLO SEMPLIFICATO
 
-sphere(0,1.55,-0.1,0.62,0.22,1.45,0xdbc2ae);
-sphere(0,1.55,1.65,0.32,0.32,0.32,0xd5b49e);
+const loader = new THREE.GLTFLoader();
+
+loader.load(
+  './anatomy-male.glb',
+  function(gltf) {
+    const patient = gltf.scene;
+
+    patient.scale.set(1, 1, 1);
+    patient.position.set(0, 0, 0);
+
+    scene.add(patient);
+  },
+  undefined,
+  function(error) {
+    console.error('Errore caricamento modello:', error);
+  }
+);
 
 // DRAPPO
 
