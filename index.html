@@ -254,6 +254,9 @@ function(gltf) {
     const patient = gltf.scene;
   patient.traverse((child) => {
   if (!child.isMesh) return;
+    if (child.name.toLowerCase().includes("eye")) {
+  console.log("MESH OCCHI:", child.name);
+}
 
   child.material = child.material.clone();
 
