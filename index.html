@@ -260,7 +260,10 @@ function(gltf) {
   const name = child.name.toLowerCase();
 
   if (name === "eye_l" || name === "eye_r") {
-    child.material.color.set(0xf2eee6);
+  child.material.color.set(0xffffff);
+  child.material.emissive.set(0xffffff);
+  child.material.emissiveIntensity = 0.15;
+}
   }
   else if (name === "skin_1") {
     child.material.color.set(0xd9a982);
