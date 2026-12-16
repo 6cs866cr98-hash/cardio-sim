@@ -259,7 +259,7 @@ function(gltf) {
 
   const name = child.name.toLowerCase();
 
-  if (name === "skin_1" || name.includes("eye")) {
+ if (name === "skin_1") {
     child.material.color.set(0xd9a982);
   }
   else if (name.includes("arter")) {
