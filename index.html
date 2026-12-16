@@ -253,9 +253,12 @@ loader.load(
     const patient = gltf.scene;
 
     patient.scale.set(1, 1, 1);
-    patient.position.set(0, 0, 0);
 
-    scene.add(patient);
+patient.rotation.x = Math.PI / 2;
+
+patient.position.set(0, 0.8, 0);
+
+scene.add(patient);
   },
   undefined,
   function(error) {
