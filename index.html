@@ -281,7 +281,14 @@ function(gltf) {
   ].includes(name)) {
     child.material.color.set(0xb87565);
   }
-
+if (
+  name.includes("neck") ||
+  name.includes("sternum") ||
+  name.includes("bone") ||
+  name.includes("cartilage")
+) {
+  child.material.color.set(0xd9a982);
+}
   child.material.needsUpdate = true;
 });
 
