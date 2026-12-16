@@ -253,18 +253,13 @@ loader.load(
 function(gltf) {
     const patient = gltf.scene;
   patient.traverse((child) => {
-  if (child.isMesh) {
-    const materials = Array.isArray(child.material)
-      ? child.material
-      : [child.material];
+  if (!child.isMesh) return;
 
-    materials.forEach((mat) => {
-      console.log(
-        child.name,
-        "Colore:", mat.color?.getHexString(),
-        "Texture:", !!mat.map
-      );
-    });
+  if (child.name === "skin_1") {
+    child.material = child.material.clone();
+    child.material.color.set(0xd9a982);
+    child.material.roughness = 0.85;
+    child.material.needsUpdate = true;
   }
 });
 
