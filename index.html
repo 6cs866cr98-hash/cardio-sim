@@ -262,8 +262,10 @@ patient.traverse((child) => {
 
   if (name === "eye_l" || name === "eye_r") {
     child.material.color.set(0xffffff);
-    child.material.emissive.set(0xffffff);
-    child.material.emissiveIntensity = 0.15;
+child.material.emissive.set(0xffffff);
+child.material.emissiveIntensity = 0.8;
+child.material.roughness = 0.3;
+child.material.metalness = 0;
   }
   else if (name === "skin_1") {
     child.material.color.set(0xd9a982);
