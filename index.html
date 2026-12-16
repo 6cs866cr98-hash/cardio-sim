@@ -252,7 +252,8 @@ loader.load(
   
 function(gltf) {
     const patient = gltf.scene;
-  patient.traverse((child) => {
+  
+patient.traverse((child) => {
   if (!child.isMesh) return;
 
   child.material = child.material.clone();
@@ -260,10 +261,9 @@ function(gltf) {
   const name = child.name.toLowerCase();
 
   if (name === "eye_l" || name === "eye_r") {
-  child.material.color.set(0xffffff);
-  child.material.emissive.set(0xffffff);
-  child.material.emissiveIntensity = 0.15;
-}
+    child.material.color.set(0xffffff);
+    child.material.emissive.set(0xffffff);
+    child.material.emissiveIntensity = 0.15;
   }
   else if (name === "skin_1") {
     child.material.color.set(0xd9a982);
@@ -299,6 +299,7 @@ function(gltf) {
 
   child.material.needsUpdate = true;
 });
+
     // Orientamento orizzontale
     patient.rotation.set(-Math.PI / 2, 0, 0);
     patient.scale.set(1, 1, 1);
