@@ -249,16 +249,44 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 
 loader.load(
   './anatomy-male.glb',
-  function(gltf) {
+  
+function(gltf) {
     const patient = gltf.scene;
 
-    patient.scale.set(2.5, 2.5, 2.5);
+    // Orientamento orizzontale
+    patient.rotation.set(-Math.PI / 2, 0, 0);
+    patient.scale.set(1, 1, 1);
+    patient.position.set(0, 0, 0);
 
-patient.rotation.x = -Math.PI / 2;
+    // Calcolo dimensioni originali
+    patient.updateMatrixWorld(true);
 
-patient.position.set(0, 2.0, 0);
+    const originalBounds = new THREE.Box3().setFromObject(patient);
+    const originalSize = new THREE.Vector3();
+    originalBounds.getSize(originalSize);
 
-scene.add(patient);
+    // Adattamento alla lunghezza del lettino
+    const targetLength = 3.6;
+    const scaleFactor = targetLength / originalSize.z;
+
+    patient.scale.setScalar(scaleFactor);
+    patient.updateMatrixWorld(true);
+
+    // Calcolo posizione e altezza
+    const bounds = new THREE.Box3().setFromObject(patient);
+    const center = new THREE.Vector3();
+    bounds.getCenter(center);
+
+    patient.position.x = -center.x;
+    patient.position.y = 1.39 - bounds.min.y;
+    patient.position.z = -0.5 - center.z;
+
+    scene.add(patient);
+
+    console.log("Dimensioni paziente:", originalSize);
+    console.log("Scala applicata:", scaleFactor);
+},
+
   },
   undefined,
   function(error) {
