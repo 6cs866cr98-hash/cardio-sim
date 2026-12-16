@@ -255,7 +255,7 @@ function(gltf) {
   patient.traverse((child) => {
   if (!child.isMesh) return;
 
-  if (child.name === "skin_1") {
+if (child.name === "skin_1" || child.name.includes("eye")) {
     child.material = child.material.clone();
     child.material.color.set(0xd9a982);
     child.material.roughness = 0.85;
