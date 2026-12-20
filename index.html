@@ -321,6 +321,24 @@ patient.traverse((child) => {
     console.log("OGGETTO:", child.name);
   }
 });
+  // PUPILLE NERE
+const pupilMaterial = new THREE.MeshBasicMaterial({
+  color: 0x000000
+});
+
+for (const eyeName of ["eye_l", "eye_r"]) {
+  const eye = patient.getObjectByName(eyeName);
+
+  if (!eye) continue;
+
+  const pupil = new THREE.Mesh(
+    new THREE.SphereGeometry(0.009, 16, 16),
+    pupilMaterial
+  );
+
+  pupil.position.set(0, 0, 0.026);
+  eye.add(pupil);
+}
     // Orientamento orizzontale
     patient.rotation.set(-Math.PI / 2, 0, 0);
     patient.scale.set(1, 1, 1);
