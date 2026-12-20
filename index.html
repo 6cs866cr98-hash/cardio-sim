@@ -388,56 +388,6 @@ document.addEventListener("mousemove",e=>{
   camera.rotation.set(pitch,yaw,0);
 });
 
-// ANIMAZIONE ECG
-
-let ecgTime=0;
-
-function drawMonitor(){
-  ctx.fillStyle="#061812";
-  ctx.fillRect(0,0,512,256);
-
-  ctx.strokeStyle="#12472d";
-  ctx.lineWidth=1;
-
-  for(let x=0;x<512;x+=32){
-    ctx.beginPath();
-    ctx.moveTo(x,0);
-    ctx.lineTo(x,256);
-    ctx.stroke();
-  }
-
-  for(let y=0;y<256;y+=32){
-    ctx.beginPath();
-    ctx.moveTo(0,y);
-    ctx.lineTo(512,y);
-    ctx.stroke();
-  }
-
-  ctx.strokeStyle="#37ff9d";
-  ctx.lineWidth=3;
-  ctx.beginPath();
-
-  for(let x=0;x<512;x++){
-    let p=(x+ecgTime)%120;
-    let y=128;
-
-    if(p>25&&p<34) y-=35;
-    if(p>=34&&p<39) y+=65;
-    if(p>=39&&p<47) y-=15;
-
-    if(x===0)ctx.moveTo(x,y);
-    else ctx.lineTo(x,y);
-  }
-
-  ctx.stroke();
-
-  ctx.fillStyle="#37ff9d";
-  ctx.font="20px Arial";
-  ctx.fillText("ECG  75 BPM",15,30);
-
-  texture.needsUpdate=true;
-  ecgTime+=2;
-}
 
 // LOOP PRINCIPALE
 
