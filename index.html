@@ -339,7 +339,27 @@ patient.traverse((child) => {
   }
 );
 
+// NUOVA SALA OPERATORIA
 
+const theatreLoader = new THREE.GLTFLoader();
+
+theatreLoader.load(
+  './operating-theatre-v2-lod0.glb',
+  function(gltf) {
+    const theatre = gltf.scene;
+
+    theatre.scale.setScalar(1);
+    theatre.position.set(0, 0, 0);
+
+    scene.add(theatre);
+
+    console.log("Sala operatoria caricata:", theatre);
+  },
+  undefined,
+  function(error) {
+    console.error("Errore caricamento sala:", error);
+  }
+);
 // LAMPADA CHIRURGICA
 
 box(0.12,2.2,0.12,0,3.35,-0.5,materials.metal);
