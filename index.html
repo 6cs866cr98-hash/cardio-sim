@@ -216,30 +216,6 @@ const mainLight = new THREE.DirectionalLight(0xffffff,0.8);
 mainLight.position.set(2,8,4);
 scene.add(mainLight);
 
-// STANZA
-
-box(16,0.3,18,0,-0.2,0,materials.floor);
-box(16,0.3,18,0,4.5,0,materials.white);
-
-box(16,4.5,0.3,0,2.1,-9,materials.wall);
-box(16,4.5,0.3,0,2.1,9,materials.wall);
-box(0.3,4.5,18,-8,2.1,0,materials.wall);
-box(0.3,4.5,18,8,2.1,0,materials.wall);
-
-// PARETE POSTERIORE: FINESTRA
-
-box(4,2.2,0.08,-3,2.6,-8.8,materials.blue);
-
-// TAVOLO OPERATORIO
-
-box(2.5,0.25,4.5,0,1.1,-0.5,materials.metal);
-box(2.2,0.15,4.2,0,1.3,-0.5,materials.dark);
-
-for (let x of [-0.9,0.9]) {
-  for (let z of [-1.9,0.9]) {
-    box(0.15,1,0.15,x,0.55,z-0.5,materials.dark);
-  }
-}
 
 // PAZIENTE: MODELLO SEMPLIFICATO
 
