@@ -253,31 +253,16 @@ loader.load(
 function(gltf) {
     const patient = gltf.scene;
   
+
 patient.traverse((child) => {
   if (!child.isMesh) return;
 
   child.material = child.material.clone();
 
   const name = child.name.toLowerCase();
-  if (name === "eye_l" || name === "eye_r") {
-  const box = new THREE.Box3().setFromObject(child);
-  const center = new THREE.Vector3();
-  const size = new THREE.Vector3();
-
-  box.getCenter(center);
-  box.getSize(size);
-
-  console.log("OCCHIO:", name);
-  console.log("CENTRO:", center);
-  console.log("DIMENSIONI:", size);
-}
-  if (name.includes("eye")) {
-  console.log("OCCHIO:", child.name);
-}
 
   if (name === "eye_l" || name === "eye_r") {
-  child.visible = false;
-}
+    child.visible = false;
   }
   else if (name === "skin_1") {
     child.material.color.set(0xd9a982);
@@ -313,29 +298,7 @@ patient.traverse((child) => {
 
   child.material.needsUpdate = true;
 });
-patient.traverse((child) => {
-  if (child.isMesh) {
-    console.log("OGGETTO:", child.name);
-  }
-});
-  // PUPILLE NERE
-const pupilMaterial = new THREE.MeshBasicMaterial({
-  color: 0x000000
-});
 
-for (const eyeName of ["eye_l", "eye_r"]) {
-  const eye = patient.getObjectByName(eyeName);
-
-  if (!eye) continue;
-
-  const pupil = new THREE.Mesh(
-    new THREE.SphereGeometry(0.009, 16, 16),
-    pupilMaterial
-  );
-
-  pupil.position.set(0, 0, 0.026);
-  eye.add(pupil);
-}
     // Orientamento orizzontale
     patient.rotation.set(-Math.PI / 2, 0, 0);
     patient.scale.set(1, 1, 1);
