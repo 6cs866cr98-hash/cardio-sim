@@ -343,6 +343,7 @@ patient.traverse((child) => {
 // NUOVA SALA OPERATORIA
 
 const theatreLoader = new THREE.GLTFLoader();
+  theatreLoader.setMeshoptDecoder(MeshoptDecoder);
 
 import('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/KTX2Loader.js')
 .then(({ KTX2Loader }) => {
