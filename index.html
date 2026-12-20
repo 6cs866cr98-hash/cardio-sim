@@ -343,46 +343,29 @@ patient.traverse((child) => {
 // NUOVA SALA OPERATORIA
 
 const theatreLoader = new THREE.GLTFLoader();
-  theatreLoader.setMeshoptDecoder(MeshoptDecoder);
 
-import('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/loaders/KTX2Loader.js')
-.then(({ KTX2Loader }) => {
+theatreLoader.load(
+  './modern-operating-room.glb',
 
-  const ktx2Loader = new KTX2Loader();
+  function(gltf) {
 
-  ktx2Loader.setTranscoderPath(
-    'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/jsm/libs/basis/'
-  );
+    const theatre = gltf.scene;
 
-  ktx2Loader.detectSupport(renderer);
+    theatre.scale.setScalar(1);
+    theatre.position.set(0, 0, 0);
 
-  theatreLoader.setKTX2Loader(ktx2Loader);
+    scene.add(theatre);
 
-  theatreLoader.load(
-    './operating-theatre-v2-lod1.glb',
-    function(gltf) {
+    console.log("Sala operatoria caricata:", theatre);
 
-      const theatre = gltf.scene;
+  },
 
-      theatre.scale.setScalar(1);
-      theatre.position.set(0, 0, 0);
+  undefined,
 
-      scene.add(theatre);
-
-      console.log("Sala operatoria caricata:", theatre);
-
-    },
-    undefined,
-    function(error) {
-      console.error("Errore caricamento sala:", error);
-    }
-  );
-
-})
-.catch(error => {
-  console.error("Errore caricamento KTX2Loader:", error);
-});
-
+  function(error) {
+    console.error("Errore caricamento sala:", error);
+  }
+);
 // LAMPADA CHIRURGICA
 
 box(0.12,2.2,0.12,0,3.35,-0.5,materials.metal);
