@@ -340,7 +340,6 @@ patient.traverse((child) => {
 );
 
 
-
 // LAMPADA CHIRURGICA
 
 box(0.12,2.2,0.12,0,3.35,-0.5,materials.metal);
@@ -352,29 +351,6 @@ for (let x=-0.6; x<=0.6; x+=0.6) {
   }
 }
 
-// CARRELLO STRUMENTI
-
-box(1.3,0.12,0.8,3,1.1,-1.5,materials.metal);
-
-for (let x of [2.5,3.5]) {
-  for (let z of [-1.8,-1.2]) {
-    const wheel = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.09,0.09,0.08,12),
-      materials.dark
-    );
-    wheel.rotation.z=Math.PI/2;
-    wheel.position.set(x,0.12,z);
-    scene.add(wheel);
-  }
-}
-
-box(0.1,0.9,0.1,2.5,0.6,-1.8,materials.metal);
-box(0.1,0.9,0.1,3.5,0.6,-1.8,materials.metal);
-
-// ARMADI
-
-box(2,2.3,0.6,-6,1.15,-5,materials.white);
-box(2,2.3,0.6,6,1.15,-5,materials.white);
 
 // MOVIMENTO PRIMA PERSONA
 
