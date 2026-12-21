@@ -480,6 +480,20 @@ let locked=false;
 let savedPosition = new THREE.Vector3();
 let savedYaw = 0;
 let savedPitch = 0;
+  // TRANSIZIONE TELECAMERA
+let cameraTransition = null;
+
+function animateCameraTo(targetPosition, targetQuaternion, duration, onComplete) {
+  cameraTransition = {
+    startPosition: camera.position.clone(),
+    startQuaternion: camera.quaternion.clone(),
+    targetPosition: targetPosition.clone(),
+    targetQuaternion: targetQuaternion.clone(),
+    startTime: performance.now(),
+    duration,
+    onComplete
+  };
+}
   // PULSANTE INTERATTIVO SGABELLO
 const promptCanvas = document.createElement("canvas");
 promptCanvas.width = 256;
@@ -574,6 +588,7 @@ document.addEventListener("mousemove", (e) => {
 });
  // MODALITÀ SEDUTA - PRESSIONE E PER 0.5 SECONDI
 
+
 function enterSeat() {
   savedPosition.copy(camera.position);
   savedYaw = yaw;
@@ -582,30 +597,54 @@ function enterSeat() {
 
   document.exitPointerLock();
 
-  camera.position.set(-1.1, 2.3, 1.7);
-  camera.lookAt(0, 1.5, 0);
-
   seated = true;
+
+  // POSIZIONE SOPRA IL PAZIENTE
+  const targetPosition = new THREE.Vector3(0, 6.1, -0.5);
+  const targetLookAt = new THREE.Vector3(0, 1.8, -0.5);
+
+  // ORIENTAMENTO: TESTA VERSO L'ALTO
+  const targetCamera = new THREE.Object3D();
+  targetCamera.position.copy(targetPosition);
+  targetCamera.up.set(1, 0, 0);
+  targetCamera.lookAt(targetLookAt);
+
+  animateCameraTo(
+    targetPosition,
+    targetCamera.quaternion,
+    1200,
+    () => {
+      camera.up.set(1, 0, 0);
+    }
+  );
+
   console.log("Modalità seduta attivata");
 }
 
 function exitSeat() {
-  camera.position.copy(savedPosition);
-
-  yaw = savedYaw;
-  pitch = savedPitch;
-
-  camera.rotation.order = "YXZ";
-  camera.rotation.set(pitch, yaw, 0);
-
   seated = false;
 
-  if (savedLocked) {
-    renderer.domElement.requestPointerLock();
-  }
+  const targetQuaternion = new THREE.Quaternion();
+  targetQuaternion.setFromEuler(
+    new THREE.Euler(savedPitch, savedYaw, 0, "YXZ")
+  );
+
+  animateCameraTo(
+    savedPosition,
+    targetQuaternion,
+    1200,
+    () => {
+      camera.up.set(0, 1, 0);
+
+      if (savedLocked) {
+        renderer.domElement.requestPointerLock();
+      }
+    }
+  );
 
   console.log("Modalità in piedi attivata");
 }
+
 
 document.addEventListener("keydown", (e) => {
   if (e.code !== "KeyE" || e.repeat) return;
@@ -659,6 +698,38 @@ function canMove(direction) {
 
 function animate(){
   requestAnimationFrame(animate);
+  // AGGIORNAMENTO TRANSIZIONE TELECAMERA
+if (cameraTransition) {
+  const transition = cameraTransition;
+
+  const elapsed = performance.now() - transition.startTime;
+  const t = Math.min(elapsed / transition.duration, 1);
+
+  // MOVIMENTO FLUIDO
+  const eased = t * t * (3 - 2 * t);
+
+  camera.position.lerpVectors(
+    transition.startPosition,
+    transition.targetPosition,
+    eased
+  );
+
+  camera.quaternion.slerpQuaternions(
+    transition.startQuaternion,
+    transition.targetQuaternion,
+    eased
+  );
+
+  if (t >= 1) {
+    camera.position.copy(transition.targetPosition);
+    camera.quaternion.copy(transition.targetQuaternion);
+
+    const callback = transition.onComplete;
+    cameraTransition = null;
+
+    if (callback) callback();
+  }
+}
   // RILEVAMENTO VICINANZA SGABELLO
 const stoolDistance = Math.hypot(
   camera.position.x - (-1.1),
