@@ -469,6 +469,47 @@ let locked=false;
 let savedPosition = new THREE.Vector3();
 let savedYaw = 0;
 let savedPitch = 0;
+  // PULSANTE INTERATTIVO SGABELLO
+const promptCanvas = document.createElement("canvas");
+promptCanvas.width = 256;
+promptCanvas.height = 128;
+
+const ctx = promptCanvas.getContext("2d");
+
+// Sfondo del pulsante
+ctx.fillStyle = "rgba(20, 35, 45, 0.9)";
+ctx.fillRect(10, 10, 236, 108);
+
+// Bordo
+ctx.strokeStyle = "#ffffff";
+ctx.lineWidth = 5;
+ctx.strokeRect(10, 10, 236, 108);
+
+// Lettera E
+ctx.fillStyle = "#ffffff";
+ctx.font = "bold 65px Arial";
+ctx.textAlign = "center";
+ctx.fillText("E", 128, 83);
+
+const promptTexture = new THREE.CanvasTexture(promptCanvas);
+
+const stoolPrompt = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map: promptTexture,
+    transparent: true
+  })
+);
+
+stoolPrompt.position.set(-1.1, 1.55, 1.7);
+stoolPrompt.scale.set(0.65, 0.32, 1);
+stoolPrompt.visible = false;
+
+scene.add(stoolPrompt);
+
+// SISTEMA PRESSIONE PROLUNGATA
+let eHoldTimer = null;
+let savedLocked = false;
+let nearStool = false;
 
 document.addEventListener("keydown",e=>{
   keys[e.code]=true;
@@ -520,46 +561,63 @@ document.addEventListener("mousemove", (e) => {
   camera.rotation.order = "YXZ";
   camera.rotation.set(pitch, yaw, 0);
 });
-  // MODALITÀ SEDUTA - TASTO E
+ // MODALITÀ SEDUTA - PRESSIONE E PER 0.5 SECONDI
+
+function enterSeat() {
+  savedPosition.copy(camera.position);
+  savedYaw = yaw;
+  savedPitch = pitch;
+  savedLocked = locked;
+
+  document.exitPointerLock();
+
+  camera.position.set(-1.1, 2.3, 1.7);
+  camera.lookAt(0, 1.5, 0);
+
+  seated = true;
+  console.log("Modalità seduta attivata");
+}
+
+function exitSeat() {
+  camera.position.copy(savedPosition);
+
+  yaw = savedYaw;
+  pitch = savedPitch;
+
+  camera.rotation.order = "YXZ";
+  camera.rotation.set(pitch, yaw, 0);
+
+  seated = false;
+
+  if (savedLocked) {
+    renderer.domElement.requestPointerLock();
+  }
+
+  console.log("Modalità in piedi attivata");
+}
+
 document.addEventListener("keydown", (e) => {
   if (e.code !== "KeyE" || e.repeat) return;
 
-  if (!seated) {
+  if (!seated && !nearStool) return;
 
-    // SALVA LA POSIZIONE IN PIEDI
-    savedPosition.copy(camera.position);
-    savedYaw = yaw;
-    savedPitch = pitch;
+  eHoldTimer = setTimeout(() => {
+    if (!keys["KeyE"]) return;
 
-    // LIBERA IL CURSORE
-    document.exitPointerLock();
+    if (seated) {
+      exitSeat();
+    } else if (nearStool) {
+      enterSeat();
+    }
 
-    // POSIZIONE SEDUTA
-    camera.position.set(-1.1, 2.3, 1.7);
+    eHoldTimer = null;
+  }, 500);
+});
 
-    // GUARDA IL PAZIENTE DALL'ALTO
-    camera.lookAt(0, 1.5, 0);
-
-    seated = true;
-    console.log("Modalità seduta attivata");
-
-  } else {
-
-    // TORNA ALLA POSIZIONE PRECEDENTE
-    camera.position.copy(savedPosition);
-
-    yaw = savedYaw;
-    pitch = savedPitch;
-
-    camera.rotation.order = "YXZ";
-    camera.rotation.set(pitch, yaw, 0);
-
-    seated = false;
-
-    // RIPRISTINA IL MOUSE
-    renderer.domElement.requestPointerLock();
-
-    console.log("Modalità in piedi attivata");
+document.addEventListener("keyup", (e) => {
+  if (e.code === "KeyE") {
+    clearTimeout(eHoldTimer);
+    eHoldTimer = null;
   }
 });
 // SISTEMA COLLISIONI
@@ -587,6 +645,15 @@ function canMove(direction) {
 
 function animate(){
   requestAnimationFrame(animate);
+  // RILEVAMENTO VICINANZA SGABELLO
+const stoolDistance = Math.hypot(
+  camera.position.x - (-1.1),
+  camera.position.z - 1.7
+);
+
+nearStool = stoolDistance < 1.5 && !seated;
+
+stoolPrompt.visible = nearStool;
 
   if(locked && !seated){
     const speed=0.075;
