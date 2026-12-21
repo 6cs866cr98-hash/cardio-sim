@@ -422,6 +422,13 @@ if (screen) {
   console.log("SCHERMO:", screen);
   console.log("MATERIALI:", screen.material);
   console.log("GEOMETRIA:", screen.geometry);
+  const worldQuaternion = new THREE.Quaternion();
+screen.getWorldQuaternion(worldQuaternion);
+
+const normal = new THREE.Vector3(0, 0, 1);
+normal.applyQuaternion(worldQuaternion);
+
+console.log("ORIENTAMENTO REALE:", normal);
 }
     console.log(
   "ROTATION SCHERMO:",
