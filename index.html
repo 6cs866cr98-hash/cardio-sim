@@ -308,6 +308,32 @@ patient.traverse((child) => {
     patient.position.z = -0.5 - center.z;
 
     scene.add(patient);
+  // SELEZIONE ORGANI
+
+const patientRaycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+
+renderer.domElement.addEventListener("click", (event) => {
+
+  if (locked) return;
+
+  const rect = renderer.domElement.getBoundingClientRect();
+
+  mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+  patientRaycaster.setFromCamera(mouse, camera);
+
+  const intersections = patientRaycaster.intersectObject(patient, true);
+
+  if (intersections.length > 0) {
+
+    const selected = intersections[0].object;
+
+    console.log("Organo selezionato:", selected.name);
+  }
+
+});
   // COLLISIONE PAZIENTE
 
 patient.updateMatrixWorld(true);
