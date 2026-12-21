@@ -476,6 +476,7 @@ document.addEventListener("keyup",e=>{
 
 document.getElementById("enter").addEventListener("click",()=>{
   renderer.domElement.requestPointerLock();
+  console.log("Richiesta di blocco inviata");
 });
 
 document.addEventListener("pointerlockchange",()=>{
