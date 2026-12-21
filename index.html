@@ -387,7 +387,14 @@ scene.add(backWall);
 
 console.log("Nuovo soffitto e parete aggiunti");
     
+  },
 
+  undefined,
+
+  function(error) {
+    console.error("Errore caricamento sala:", error);
+  }
+);
     
 // MOVIMENTO PRIMA PERSONA
 
