@@ -588,7 +588,7 @@ function canMove(direction) {
 function animate(){
   requestAnimationFrame(animate);
 
-  if(locked){
+  if(locked && !seated){
     const speed=0.075;
 
     const forward=new THREE.Vector3(
