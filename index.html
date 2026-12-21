@@ -331,6 +331,16 @@ theatreLoader.load(
 
     const theatre = gltf.scene;
     theatre.traverse((child) => {
+  if (
+    child.name === "Table_ArmBoard_L" ||
+    child.name === "Table_ArmBoard_R" ||
+    child.name === "Table_ArmBracket_L" ||
+    child.name === "Table_ArmBracket_R"
+  ) {
+    child.visible = false;
+  }
+});
+    theatre.traverse((child) => {
   console.log(
     "Nome:", child.name,
     "| Tipo:", child.type
