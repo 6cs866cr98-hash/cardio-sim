@@ -308,6 +308,35 @@ patient.traverse((child) => {
     patient.position.z = -0.5 - center.z;
 
     scene.add(patient);
+  // COLLISIONE PAZIENTE
+
+patient.updateMatrixWorld(true);
+
+const patientBounds = new THREE.Box3().setFromObject(patient);
+const patientSize = new THREE.Vector3();
+const patientCenter = new THREE.Vector3();
+
+patientBounds.getSize(patientSize);
+patientBounds.getCenter(patientCenter);
+
+const patientCollider = new THREE.Mesh(
+  new THREE.BoxGeometry(
+    patientSize.x + 0.3,
+    patientSize.y,
+    patientSize.z + 0.3
+  ),
+  new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    colorWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+
+patientCollider.position.copy(patientCenter);
+scene.add(patientCollider);
+
+console.log("Collisione paziente attivata");
 
     console.log("Dimensioni paziente:", originalSize);
     console.log("Scala applicata:", scaleFactor);
