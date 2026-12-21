@@ -429,42 +429,69 @@ if (screen) {
   const texture = new THREE.CanvasTexture(canvas);
   
 // MOTORE ECG - CONFIGURAZIONE RITMI
+
+// MOTORE ECG - LIBRERIA COMPLETA
+
 const ecgProfiles = {
-  "Ritmo sinusale normale": {
-    bpm: 72,
-    type: "sinus"
-  },
-  "Tachicardia sinusale": {
-    bpm: 120,
-    type: "sinus"
-  },
-  "Bradicardia sinusale": {
-    bpm: 45,
-    type: "sinus"
-  },
-  "Fibrillazione atriale": {
-    bpm: 110,
-    type: "afib"
-  },
-  "Flutter atriale": {
-    bpm: 150,
-    type: "flutter"
-  },
-  "Tachicardia ventricolare monomorfa": {
-    bpm: 160,
-    type: "vt"
-  },
-  "Fibrillazione ventricolare": {
-    bpm: null,
-    type: "vf"
-  },
-  "Asistolia": {
-    bpm: null,
-    type: "flat"
-  }
+
+  // 1. RITMI SINUSALI
+  "Ritmo sinusale normale": { bpm: 72, type: "sinus" },
+  "Tachicardia sinusale": { bpm: 120, type: "sinus" },
+  "Bradicardia sinusale": { bpm: 45, type: "sinus" },
+  "Aritmia sinusale respiratoria": { bpm: 75, type: "sinus_arrhythmia" },
+  "Arresto sinusale": { bpm: null, type: "sinus_pause" },
+  "Pausa sinusale": { bpm: null, type: "sinus_pause" },
+
+  // 2. ARITMIE SOPRAVENTRICOLARI
+  "Fibrillazione atriale": { bpm: null, type: "afib" },
+  "Flutter atriale": { bpm: null, type: "flutter" },
+  "Tachicardia atriale": { bpm: null, type: "atrial_tachy" },
+  "Tachicardia sopraventricolare": { bpm: null, type: "svt" },
+  "AVNRT": { bpm: null, type: "avnrt" },
+  "AVRT": { bpm: null, type: "avrt" },
+  "Ritmo giunzionale": { bpm: null, type: "junctional" },
+  "Extrasistoli atriali": { bpm: null, type: "pac" },
+
+  // 3. ARITMIE VENTRICOLARI
+  "Extrasistoli ventricolari": { bpm: null, type: "pvc" },
+  "Bigeminismo ventricolare": { bpm: null, type: "bigeminy" },
+  "Trigeminismo ventricolare": { bpm: null, type: "trigeminy" },
+  "Tachicardia ventricolare monomorfa": { bpm: null, type: "vt" },
+  "Tachicardia ventricolare polimorfa": { bpm: null, type: "polymorphic_vt" },
+  "Torsades de Pointes": { bpm: null, type: "torsades" },
+  "Fibrillazione ventricolare": { bpm: null, type: "vf" },
+  "Ritmo idioventricolare": { bpm: null, type: "idioventricular" },
+
+  // 4. BLOCCHI DI CONDUZIONE
+  "Blocco AV di primo grado": { bpm: null, type: "av1" },
+  "Blocco AV Mobitz I": { bpm: null, type: "mobitz1" },
+  "Blocco AV Mobitz II": { bpm: null, type: "mobitz2" },
+  "Blocco AV completo": { bpm: null, type: "av3" },
+  "Blocco di branca destra": { bpm: null, type: "rbbb" },
+  "Blocco di branca sinistra": { bpm: null, type: "lbbb" },
+  "Emiblocco anteriore sinistro": { bpm: null, type: "l fascicular" },
+  "Emiblocco posteriore sinistro": { bpm: null, type: "lp fascicular" },
+
+  // 5. ALTERAZIONI ECG
+  "Sopraslivellamento ST": { bpm: null, type: "st_elevation" },
+  "Sottoslivellamento ST": { bpm: null, type: "st_depression" },
+  "Onde T invertite": { bpm: null, type: "inverted_t" },
+  "Onde T appuntite": { bpm: null, type: "peaked_t" },
+  "Onde Q patologiche": { bpm: null, type: "pathological_q" },
+  "QT prolungato": { bpm: null, type: "long_qt" },
+  "QT corto": { bpm: null, type: "short_qt" },
+  "Pattern di Brugada": { bpm: null, type: "brugada" },
+  "Wolff-Parkinson-White": { bpm: null, type: "wpw" },
+
+  // 6. ARRESTO CARDIACO
+  "Asistolia": { bpm: null, type: "flat" },
+  "Attività elettrica senza polso": { bpm: null, type: "pea" },
+  "Tachicardia ventricolare senza polso": { bpm: null, type: "pulseless_vt" }
+
 };
 
-console.log("Motore ECG inizializzato");
+console.log("ECG LIBRARY caricata:", Object.keys(ecgProfiles).length, "ritmi");
+
 
 
   // CALCOLO DIMENSIONI REALI DELLO SCHERMO
