@@ -358,6 +358,30 @@ console.log("Centro sala:", roomBounds.getCenter(new THREE.Vector3()));
     theatre.position.set(0, 0, 0);
 
     scene.add(theatre);
+    // SOFFITTO
+const ceiling = new THREE.Mesh(
+  new THREE.BoxGeometry(16.8, 0.15, 12.49),
+  new THREE.MeshStandardMaterial({
+    color: 0xe8e8e8,
+    roughness: 0.9
+  })
+);
+
+ceiling.position.set(0, 6.5, -0.245);
+scene.add(ceiling);
+
+
+// PARETE POSTERIORE
+const backWall = new THREE.Mesh(
+  new THREE.BoxGeometry(16.8, 6.5, 0.15),
+  new THREE.MeshStandardMaterial({
+    color: 0xe8e8e8,
+    roughness: 0.9
+  })
+);
+
+backWall.position.set(0, 3.25, -6.49);
+scene.add(backWall);
 
     console.log("Sala operatoria caricata:", theatre);
 
