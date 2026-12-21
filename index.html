@@ -349,6 +349,12 @@ theatreLoader.load(
     console.log("Oggetti sala:", theatre);
 
     theatre.scale.setScalar(0.5);
+    const roomBounds = new THREE.Box3().setFromObject(theatre);
+const roomSize = new THREE.Vector3();
+roomBounds.getSize(roomSize);
+
+console.log("Dimensioni sala:", roomSize);
+console.log("Centro sala:", roomBounds.getCenter(new THREE.Vector3()));
     theatre.position.set(0, 0, 0);
 
     scene.add(theatre);
