@@ -481,6 +481,7 @@ document.getElementById("enter").addEventListener("click",()=>{
 document.addEventListener("pointerlockchange",()=>{
   locked = document.pointerLockElement === renderer.domElement;
   document.getElementById("start").style.display = "none";
+  console.log("Pointer locked:", locked);
 });
 
 // TASTO V
