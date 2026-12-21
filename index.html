@@ -439,7 +439,27 @@ document.addEventListener("mousemove",e=>{
   camera.rotation.set(pitch,yaw,0);
 });
 
+// SISTEMA COLLISIONI
 
+const raycaster = new THREE.Raycaster();
+
+function canMove(direction) {
+
+  const origin = camera.position.clone();
+  origin.y = 1.2;
+
+  raycaster.set(origin, direction);
+
+  const hits = raycaster.intersectObjects(scene.children, true);
+
+  for (const hit of hits) {
+    if (hit.distance < 0.5) {
+      return false;
+    }
+  }
+
+  return true;
+}
 // LOOP PRINCIPALE
 
 function animate(){
@@ -456,10 +476,17 @@ function animate(){
       Math.cos(yaw),0,-Math.sin(yaw)
     );
 
-    if(keys["KeyW"])camera.position.addScaledVector(forward,speed);
-    if(keys["KeyS"])camera.position.addScaledVector(forward,-speed);
-    if(keys["KeyA"])camera.position.addScaledVector(right,-speed);
-    if(keys["KeyD"])camera.position.addScaledVector(right,speed);
+if(keys["KeyW"] && canMove(forward))
+  camera.position.addScaledVector(forward,speed);
+
+if(keys["KeyS"] && canMove(forward.clone().negate()))
+  camera.position.addScaledVector(forward,-speed);
+
+if(keys["KeyA"] && canMove(right.clone().negate()))
+  camera.position.addScaledVector(right,-speed);
+
+if(keys["KeyD"] && canMove(right))
+  camera.position.addScaledVector(right,speed);
 
     camera.position.x=Math.max(-7,Math.min(7,camera.position.x));
     camera.position.z=Math.max(-8,Math.min(8,camera.position.z));
