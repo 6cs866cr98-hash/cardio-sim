@@ -417,6 +417,68 @@ console.log("Punto massimo sala:", roomBounds.max);
 
     scene.add(theatre);
     const screen = theatre.getObjectByName("Screen_Top");
+    
+// CREAZIONE DISPLAY ECG
+if (screen) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 600;
+
+  const ctx = canvas.getContext("2d");
+
+  const texture = new THREE.CanvasTexture(canvas);
+
+  // CALCOLO DIMENSIONI REALI DELLO SCHERMO
+  const left = screen.localToWorld(new THREE.Vector3(-1.5, 0, 0.056));
+  const right = screen.localToWorld(new THREE.Vector3(1.5, 0, 0.056));
+  const bottom = screen.localToWorld(new THREE.Vector3(0, -0.9, 0.056));
+  const top = screen.localToWorld(new THREE.Vector3(0, 0.9, 0.056));
+
+  const width = left.distanceTo(right);
+  const height = bottom.distanceTo(top);
+
+  const display = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.DoubleSide
+    })
+  );
+
+  const worldQuaternion = new THREE.Quaternion();
+  screen.getWorldQuaternion(worldQuaternion);
+
+  display.position.copy(
+    screen.localToWorld(new THREE.Vector3(0, 0, 0.056))
+  );
+
+  display.quaternion.copy(worldQuaternion);
+
+  scene.add(display);
+
+  // GRAFICA INIZIALE
+  ctx.fillStyle = "#071016";
+  ctx.fillRect(0, 0, 1024, 600);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 34px Arial";
+  ctx.fillText("CARDIO-SIM MONITOR", 30, 55);
+
+  ctx.fillStyle = "#00ff88";
+  ctx.font = "bold 65px Arial";
+  ctx.fillText("HR 72", 40, 160);
+
+  ctx.fillStyle = "#00d9ff";
+  ctx.fillText("SpO2 98%", 40, 260);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("BP 120/80", 40, 360);
+
+  texture.needsUpdate = true;
+
+  console.log("DISPLAY ECG CREATO");
+}
+
 
 
     
