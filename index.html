@@ -418,20 +418,8 @@ console.log("Punto massimo sala:", roomBounds.max);
     scene.add(theatre);
     const screen = theatre.getObjectByName("Screen_Top");
 
-if (screen) {
-  console.log("SCHERMO:", screen);
-  console.log("MATERIALI:", screen.material);
-  console.log("GEOMETRIA:", screen.geometry);
-  const worldQuaternion = new THREE.Quaternion();
-screen.getWorldQuaternion(worldQuaternion);
 
-const normal = new THREE.Vector3(0, 0, 1);
-normal.applyQuaternion(worldQuaternion);
-
-console.log("ORIENTAMENTO REALE:", normal);
- console.log("BOUNDING BOX MIN:", screen.geometry.boundingBox.min);
-console.log("BOUNDING BOX MAX:", screen.geometry.boundingBox.max);
-}
+    
     console.log(
   "ROTATION SCHERMO:",
   screen.rotation
