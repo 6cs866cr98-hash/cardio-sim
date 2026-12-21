@@ -666,16 +666,16 @@ stoolPrompt.visible = nearStool;
       Math.cos(yaw),0,-Math.sin(yaw)
     );
 
-if(keys["KeyW"] && canMove(forward))
+if(keys["KeyW"])
   camera.position.addScaledVector(forward,speed);
 
-if(keys["KeyS"] && canMove(forward.clone().negate()))
+if(keys["KeyS"])
   camera.position.addScaledVector(forward,-speed);
 
-if(keys["KeyA"] && canMove(right.clone().negate()))
+if(keys["KeyA"])
   camera.position.addScaledVector(right,-speed);
 
-if(keys["KeyD"] && canMove(right))
+if(keys["KeyD"])
   camera.position.addScaledVector(right,speed);
 
     camera.position.x=Math.max(-7,Math.min(7,camera.position.x));
