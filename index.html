@@ -606,7 +606,7 @@ function enterSeat() {
   // ORIENTAMENTO: TESTA VERSO L'ALTO
   const targetCamera = camera.clone();
 targetCamera.position.copy(targetPosition);
-targetCamera.up.set(1, 0, 0);
+targetCamera.up.set(-1, 0, 0);
 targetCamera.lookAt(targetLookAt);
   animateCameraTo(
     targetPosition,
