@@ -381,7 +381,17 @@ new THREE.MeshBasicMaterial({
 
 backWall.position.set(0, 3.25, 6);
 scene.add(backWall);
+// PARETE OPPOSTA ALLA PORTA
+const backWall = new THREE.Mesh(
+  new THREE.BoxGeometry(16.8, 6.5, 0.15),
+  new THREE.MeshBasicMaterial({
+    color: 0x65777b,
+    side: THREE.DoubleSide
+  })
+);
 
+backWall.position.set(0, 3.25, 6);
+scene.add(backWall);
 console.log("Nuovo soffitto e parete aggiunti");
     
   },
