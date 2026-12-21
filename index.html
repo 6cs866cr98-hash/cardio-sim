@@ -898,6 +898,103 @@ window.addEventListener("resize",()=>{
 }
 </style>
 
+<script>
+const ecgData = {
+  sinus: [
+    "Ritmo sinusale normale",
+    "Tachicardia sinusale",
+    "Bradicardia sinusale",
+    "Aritmia sinusale respiratoria",
+    "Arresto sinusale",
+    "Pausa sinusale"
+  ],
+  supra: [
+    "Fibrillazione atriale",
+    "Flutter atriale",
+    "Tachicardia atriale",
+    "Tachicardia sopraventricolare",
+    "AVNRT",
+    "AVRT",
+    "Ritmo giunzionale",
+    "Extrasistoli atriali"
+  ],
+  vent: [
+    "Extrasistoli ventricolari",
+    "Bigeminismo ventricolare",
+    "Trigeminismo ventricolare",
+    "Tachicardia ventricolare monomorfa",
+    "Tachicardia ventricolare polimorfa",
+    "Torsades de Pointes",
+    "Fibrillazione ventricolare",
+    "Ritmo idioventricolare"
+  ],
+  blocks: [
+    "Blocco AV di primo grado",
+    "Blocco AV Mobitz I",
+    "Blocco AV Mobitz II",
+    "Blocco AV completo",
+    "Blocco di branca destra",
+    "Blocco di branca sinistra",
+    "Emiblocco anteriore sinistro",
+    "Emiblocco posteriore sinistro"
+  ],
+  changes: [
+    "Sopraslivellamento ST",
+    "Sottoslivellamento ST",
+    "Onde T invertite",
+    "Onde T appuntite",
+    "Onde Q patologiche",
+    "QT prolungato",
+    "QT corto",
+    "Pattern di Brugada",
+    "Wolff-Parkinson-White"
+  ],
+  arrest: [
+    "Asistolia",
+    "Attività elettrica senza polso",
+    "Fibrillazione ventricolare",
+    "Tachicardia ventricolare senza polso"
+  ]
+};
+
+function selectECGCategory(category) {
+  const list = document.getElementById("ecg-list");
+  list.innerHTML = "";
+
+  ecgData[category].forEach(name => {
+    const button = document.createElement("button");
+    button.textContent = name;
+    button.style.display = "block";
+    button.style.width = "100%";
+    button.style.marginBottom = "8px";
+
+    button.onclick = () => {
+      document.querySelectorAll("#ecg-list button").forEach(b => {
+        b.style.background = "#203642";
+      });
+
+      button.style.background = "#176044";
+      console.log("ECG selezionato:", name);
+    };
+
+    list.appendChild(button);
+  });
+}
+
+const ecgMenu = document.getElementById("ecg-menu");
+
+document.addEventListener("keydown", event => {
+  if (event.code !== "KeyM" || event.repeat) return;
+
+  if (ecgMenu.style.display === "flex") {
+    ecgMenu.style.display = "none";
+  } else {
+    ecgMenu.style.display = "flex";
+    document.exitPointerLock();
+  }
+});
+</script>
+
 </body>
 </html>
 
