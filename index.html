@@ -820,6 +820,84 @@ window.addEventListener("resize",()=>{
 
 </script>
 
+<!-- MENU ECG LIBRARY -->
+<div id="ecg-menu">
+  <div class="ecg-panel">
+    <h1>ECG LIBRARY</h1>
+    <p>Seleziona un elettrocardiogramma</p>
+
+    <div id="ecg-categories">
+      <button onclick="selectECGCategory('sinus')">Ritmi sinusali</button>
+      <button onclick="selectECGCategory('supra')">Aritmie sopraventricolari</button>
+      <button onclick="selectECGCategory('vent')">Aritmie ventricolari</button>
+      <button onclick="selectECGCategory('blocks')">Blocchi di conduzione</button>
+      <button onclick="selectECGCategory('changes')">Alterazioni ECG</button>
+      <button onclick="selectECGCategory('arrest')">Arresto cardiaco</button>
+    </div>
+
+    <div id="ecg-list"></div>
+
+    <p class="ecg-close">Premi M per chiudere</p>
+  </div>
+</div>
+
+<style>
+#ecg-menu {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0,0,0,0.8);
+  color: white;
+  font-family: Arial, sans-serif;
+  justify-content: center;
+  align-items: center;
+}
+
+.ecg-panel {
+  background: #101c25;
+  border: 1px solid #34515f;
+  border-radius: 14px;
+  padding: 28px;
+  width: min(650px, 90%);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.ecg-panel h1 {
+  color: #00ff88;
+}
+
+#ecg-categories {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+#ecg-menu button {
+  background: #203642;
+  color: white;
+  border: 1px solid #426171;
+  border-radius: 8px;
+  padding: 13px;
+  cursor: pointer;
+}
+
+#ecg-menu button:hover {
+  background: #176044;
+}
+
+#ecg-list {
+  margin-top: 20px;
+}
+
+.ecg-close {
+  color: #9aabb5;
+  text-align: center;
+  margin-top: 20px;
+}
+</style>
+
 </body>
 </html>
 
