@@ -360,44 +360,35 @@ console.log("Punto massimo sala:", roomBounds.max);
     theatre.position.set(0, 0, 0);
 
     scene.add(theatre);
-    console.log("SOFFITTO E PARETE: CODICE ESEGUITO");
     // SOFFITTO
 const ceiling = new THREE.Mesh(
   new THREE.BoxGeometry(16.8, 0.15, 12.49),
-  new THREE.MeshStandardMaterial({
+  new THREE.MeshBasicMaterial({
     color: 0xe8e8e8,
-    roughness: 0.9
+    side: THREE.DoubleSide
   })
 );
 
-ceiling.position.set(0, 6.5, -0.245);
+ceiling.position.set(0, 6.425, -0.245);
 scene.add(ceiling);
 
 
 // PARETE POSTERIORE
 const backWall = new THREE.Mesh(
   new THREE.BoxGeometry(16.8, 6.5, 0.15),
-  new THREE.MeshStandardMaterial({
+  new THREE.MeshBasicMaterial({
     color: 0xe8e8e8,
-    roughness: 0.9
+    side: THREE.DoubleSide
   })
 );
 
-backWall.position.set(0, 3.25, -6.49);
+backWall.position.set(0, 3.25, -6.415);
 scene.add(backWall);
 
-    console.log("Sala operatoria caricata:", theatre);
+console.log("Nuovo soffitto e parete aggiunti");
+    
 
-  },
-
-  undefined,
-
-  function(error) {
-    console.error("Errore caricamento sala:", error);
-  }
-);
-
-
+    
 // MOVIMENTO PRIMA PERSONA
 
 const keys={};
