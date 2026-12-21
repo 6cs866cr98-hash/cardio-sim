@@ -465,6 +465,10 @@ const keys={};
 let yaw=0;
 let pitch=0;
 let locked=false;
+  let seated = false;
+let savedPosition = new THREE.Vector3();
+let savedYaw = 0;
+let savedPitch = 0;
 
 document.addEventListener("keydown",e=>{
   keys[e.code]=true;
@@ -516,7 +520,48 @@ document.addEventListener("mousemove", (e) => {
   camera.rotation.order = "YXZ";
   camera.rotation.set(pitch, yaw, 0);
 });
-  
+  // MODALITÀ SEDUTA - TASTO E
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "KeyE" || e.repeat) return;
+
+  if (!seated) {
+
+    // SALVA LA POSIZIONE IN PIEDI
+    savedPosition.copy(camera.position);
+    savedYaw = yaw;
+    savedPitch = pitch;
+
+    // LIBERA IL CURSORE
+    document.exitPointerLock();
+
+    // POSIZIONE SEDUTA
+    camera.position.set(-1.1, 2.3, 1.7);
+
+    // GUARDA IL PAZIENTE DALL'ALTO
+    camera.lookAt(0, 1.5, 0);
+
+    seated = true;
+    console.log("Modalità seduta attivata");
+
+  } else {
+
+    // TORNA ALLA POSIZIONE PRECEDENTE
+    camera.position.copy(savedPosition);
+
+    yaw = savedYaw;
+    pitch = savedPitch;
+
+    camera.rotation.order = "YXZ";
+    camera.rotation.set(pitch, yaw, 0);
+
+    seated = false;
+
+    // RIPRISTINA IL MOUSE
+    renderer.domElement.requestPointerLock();
+
+    console.log("Modalità in piedi attivata");
+  }
+});
 // SISTEMA COLLISIONI
 
 const raycaster = new THREE.Raycaster();
