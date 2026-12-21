@@ -559,48 +559,100 @@ function drawECG() {
   ctx.font = "bold 30px Arial";
   ctx.fillText("CARDIO-SIM MONITOR", 25, 45);
 
-  if (profile && profile.type === "sinus") {
-    ctx.fillStyle = "#00ff88";
-    ctx.font = "bold 42px Arial";
-    ctx.fillText("HR " + profile.bpm, 30, 95);
+  if (profile) {
+  ctx.fillStyle = "#00ff88";
+  ctx.font = "bold 34px Arial";
+  ctx.fillText(rhythm.toUpperCase(), 30, 65);
 
-    // TRACCIATO SINUSALE DIMOSTRATIVO
-    ctx.strokeStyle = "#00ff88";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
+  ctx.strokeStyle = "#00ff88";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
 
-    for (let x = 0; x < 1024; x++) {
-      const t = (x / 1024 * 4 + elapsed) *
-        profile.bpm / 60 * Math.PI * 2;
+  for (let x = 0; x < 1024; x++) {
+    const t = x / 1024 * 4 + elapsed;
+    let wave = 0;
 
-      const phase = ((t % (Math.PI * 2)) +
-        Math.PI * 2) % (Math.PI * 2);
+    // RITMI SINUSALI
+    if (profile.type === "sinus") {
+      const cycle = 60 / profile.bpm;
+      const phase = ((t % cycle) + cycle) % cycle / cycle;
 
-      let wave = 0;
-
-      wave += 0.12 * Math.exp(-Math.pow((phase - 0.7) / 0.16, 2));
-      wave -= 0.12 * Math.exp(-Math.pow((phase - 2.0) / 0.045, 2));
-      wave += 1.0 * Math.exp(-Math.pow((phase - 2.15) / 0.055, 2));
-      wave -= 0.28 * Math.exp(-Math.pow((phase - 2.32) / 0.07, 2));
-      wave += 0.30 * Math.exp(-Math.pow((phase - 3.8) / 0.30, 2));
-
-      const y = 340 - wave * 115;
-
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      wave += 0.12 * Math.exp(-Math.pow((phase - 0.16) / 0.025, 2));
+      wave -= 0.12 * Math.exp(-Math.pow((phase - 0.34) / 0.008, 2));
+      wave += 1.0 * Math.exp(-Math.pow((phase - 0.36) / 0.012, 2));
+      wave -= 0.28 * Math.exp(-Math.pow((phase - 0.39) / 0.015, 2));
+      wave += 0.30 * Math.exp(-Math.pow((phase - 0.63) / 0.06, 2));
     }
 
-    ctx.stroke();
-  } else {
-    ctx.fillStyle = "#ffcc44";
-    ctx.font = "bold 30px Arial";
-    ctx.fillText(rhythm.toUpperCase(), 30, 100);
+    // FIBRILLAZIONE ATRIALE - rappresentazione irregolare
+    else if (profile.type === "afib") {
+      wave = Math.sin(t * 19) * 0.035;
+      wave += Math.sin(t * 31) * 0.025;
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "24px Arial";
-    ctx.fillText("TRACCIATO IN SVILUPPO", 30, 340);
+      const beat = Math.sin(t * 8 + Math.sin(t * 2.3) * 2);
+      wave += Math.pow(Math.max(0, beat), 18) * 0.9;
+    }
+
+    // FLUTTER ATRIALE - onde ripetitive
+    else if (profile.type === "flutter") {
+      wave = Math.sin(t * 35) * 0.16;
+      wave += Math.pow(Math.max(0, Math.sin(t * 7)), 16) * 0.8;
+    }
+
+    // TACHICARDIA ATRIALE
+    else if (profile.type === "atrial_tachy") {
+      const phase = (t * 2.2) % 1;
+      wave += 0.12 * Math.exp(-Math.pow((phase - 0.15) / 0.04, 2));
+      wave += 0.9 * Math.exp(-Math.pow((phase - 0.42) / 0.025, 2));
+      wave += 0.25 * Math.exp(-Math.pow((phase - 0.68) / 0.09, 2));
+    }
+
+    // TACHICARDIE SOPRAVENTRICOLARI
+    else if (
+      profile.type === "svt" ||
+      profile.type === "avnrt" ||
+      profile.type === "avrt"
+    ) {
+      const phase = (t * 2.8) % 1;
+      wave += Math.exp(-Math.pow((phase - 0.42) / 0.025, 2));
+      wave -= 0.2 * Math.exp(-Math.pow((phase - 0.46) / 0.03, 2));
+    }
+
+    // RITMO GIUNZIONALE
+    else if (profile.type === "junctional") {
+      const phase = (t * 1.2) % 1;
+      wave += Math.exp(-Math.pow((phase - 0.45) / 0.025, 2));
+      wave += 0.25 * Math.exp(-Math.pow((phase - 0.68) / 0.08, 2));
+    }
+
+    // EXTRASISTOLI ATRIALI - modello illustrativo
+    else if (profile.type === "pac") {
+      const phase = (t * 1.3) % 1;
+      wave += 0.15 * Math.exp(-Math.pow((phase - 0.15) / 0.04, 2));
+      wave += Math.exp(-Math.pow((phase - 0.38) / 0.025, 2));
+      wave += 0.25 * Math.exp(-Math.pow((phase - 0.65) / 0.08, 2));
+    }
+
+    else {
+      wave = 0;
+    }
+
+    const y = 340 - wave * 115;
+
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
   }
 
+  ctx.stroke();
+} else {
+  ctx.fillStyle = "#ffcc44";
+  ctx.font = "bold 30px Arial";
+  ctx.fillText(rhythm.toUpperCase(), 30, 100);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "24px Arial";
+  ctx.fillText("TRACCIATO IN SVILUPPO", 30, 340);
+}
   // PARAMETRI
   ctx.fillStyle = "#00d9ff";
   ctx.font = "bold 34px Arial";
