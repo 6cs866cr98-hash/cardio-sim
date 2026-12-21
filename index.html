@@ -427,6 +427,45 @@ if (screen) {
   const ctx = canvas.getContext("2d");
 
   const texture = new THREE.CanvasTexture(canvas);
+  
+// MOTORE ECG - CONFIGURAZIONE RITMI
+const ecgProfiles = {
+  "Ritmo sinusale normale": {
+    bpm: 72,
+    type: "sinus"
+  },
+  "Tachicardia sinusale": {
+    bpm: 120,
+    type: "sinus"
+  },
+  "Bradicardia sinusale": {
+    bpm: 45,
+    type: "sinus"
+  },
+  "Fibrillazione atriale": {
+    bpm: 110,
+    type: "afib"
+  },
+  "Flutter atriale": {
+    bpm: 150,
+    type: "flutter"
+  },
+  "Tachicardia ventricolare monomorfa": {
+    bpm: 160,
+    type: "vt"
+  },
+  "Fibrillazione ventricolare": {
+    bpm: null,
+    type: "vf"
+  },
+  "Asistolia": {
+    bpm: null,
+    type: "flat"
+  }
+};
+
+console.log("Motore ECG inizializzato");
+
 
   // CALCOLO DIMENSIONI REALI DELLO SCHERMO
   const left = screen.localToWorld(new THREE.Vector3(-1.5, 0, 0.056));
