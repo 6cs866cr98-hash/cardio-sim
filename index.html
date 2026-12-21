@@ -559,7 +559,8 @@ function drawECG() {
   ctx.font = "bold 30px Arial";
   ctx.fillText("CARDIO-SIM MONITOR", 25, 45);
 
-  if (profile) {
+  
+if (profile) {
   ctx.fillStyle = "#00ff88";
   ctx.font = "bold 34px Arial";
   ctx.fillText(rhythm.toUpperCase(), 30, 65);
@@ -584,16 +585,15 @@ function drawECG() {
       wave += 0.30 * Math.exp(-Math.pow((phase - 0.63) / 0.06, 2));
     }
 
-    // FIBRILLAZIONE ATRIALE - rappresentazione irregolare
+    // FIBRILLAZIONE ATRIALE
     else if (profile.type === "afib") {
       wave = Math.sin(t * 19) * 0.035;
       wave += Math.sin(t * 31) * 0.025;
-
       const beat = Math.sin(t * 8 + Math.sin(t * 2.3) * 2);
       wave += Math.pow(Math.max(0, beat), 18) * 0.9;
     }
 
-    // FLUTTER ATRIALE - onde ripetitive
+    // FLUTTER ATRIALE
     else if (profile.type === "flutter") {
       wave = Math.sin(t * 35) * 0.16;
       wave += Math.pow(Math.max(0, Math.sin(t * 7)), 16) * 0.8;
@@ -625,7 +625,7 @@ function drawECG() {
       wave += 0.25 * Math.exp(-Math.pow((phase - 0.68) / 0.08, 2));
     }
 
-    // EXTRASISTOLI ATRIALI - modello illustrativo
+    // EXTRASISTOLI ATRIALI
     else if (profile.type === "pac") {
       const phase = (t * 1.3) % 1;
       wave += 0.15 * Math.exp(-Math.pow((phase - 0.15) / 0.04, 2));
@@ -633,8 +633,61 @@ function drawECG() {
       wave += 0.25 * Math.exp(-Math.pow((phase - 0.65) / 0.08, 2));
     }
 
-    else {
-      wave = 0;
+    // EXTRASISTOLI VENTRICOLARI
+    else if (profile.type === "pvc") {
+      const phase = (t * 1.1) % 1;
+      wave += 0.9 * Math.exp(-Math.pow((phase - 0.25) / 0.055, 2));
+      wave -= 0.25 * Math.exp(-Math.pow((phase - 0.36) / 0.06, 2));
+    }
+
+    // BIGEMINISMO VENTRICOLARE
+    else if (profile.type === "bigeminy") {
+      const phase = (t * 1.2) % 1;
+      wave += 0.85 * Math.exp(-Math.pow((phase - 0.2) / 0.035, 2));
+      wave += 0.65 * Math.exp(-Math.pow((phase - 0.7) / 0.065, 2));
+    }
+
+    // TRIGEMINISMO VENTRICOLARE
+    else if (profile.type === "trigeminy") {
+      const phase = (t * 1.2) % 1;
+      wave += 0.8 * Math.exp(-Math.pow((phase - 0.18) / 0.035, 2));
+      wave += 0.8 * Math.exp(-Math.pow((phase - 0.48) / 0.035, 2));
+      wave += 0.6 * Math.exp(-Math.pow((phase - 0.78) / 0.065, 2));
+    }
+
+    // TACHICARDIA VENTRICOLARE MONOMORFA
+    else if (profile.type === "vt") {
+      const phase = (t * 2.7) % 1;
+      wave += 1.0 * Math.exp(-Math.pow((phase - 0.4) / 0.075, 2));
+      wave -= 0.25 * Math.exp(-Math.pow((phase - 0.53) / 0.07, 2));
+    }
+
+    // TACHICARDIA VENTRICOLARE POLIMORFA
+    else if (profile.type === "polymorphic_vt") {
+      const envelope = 0.5 + 0.5 * Math.sin(t * 2);
+      wave = Math.sin(t * 22 + Math.sin(t * 3) * 2) * envelope * 0.85;
+    }
+
+    // TORSADES DE POINTES
+    else if (profile.type === "torsades") {
+      const envelope = 0.15 + 0.85 * Math.abs(Math.sin(t * 2.1));
+      wave = Math.sin(t * 25 + Math.sin(t * 2.5) * 3) * envelope;
+    }
+
+    // FIBRILLAZIONE VENTRICOLARE
+    else if (profile.type === "vf") {
+      wave =
+        Math.sin(t * 32) * 0.35 +
+        Math.sin(t * 47) * 0.25 +
+        Math.sin(t * 61) * 0.18 +
+        Math.sin(t * 73) * 0.12;
+    }
+
+    // RITMO IDIOVENTRICOLARE
+    else if (profile.type === "idioventricular") {
+      const phase = (t * 0.65) % 1;
+      wave += 0.9 * Math.exp(-Math.pow((phase - 0.35) / 0.08, 2));
+      wave -= 0.2 * Math.exp(-Math.pow((phase - 0.5) / 0.07, 2));
     }
 
     const y = 340 - wave * 115;
@@ -644,6 +697,7 @@ function drawECG() {
   }
 
   ctx.stroke();
+
 } else {
   ctx.fillStyle = "#ffcc44";
   ctx.font = "bold 30px Arial";
@@ -653,6 +707,7 @@ function drawECG() {
   ctx.font = "24px Arial";
   ctx.fillText("TRACCIATO IN SVILUPPO", 30, 340);
 }
+
   // PARAMETRI
   ctx.fillStyle = "#00d9ff";
   ctx.font = "bold 34px Arial";
