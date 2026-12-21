@@ -491,9 +491,12 @@ document.addEventListener("pointerlockchange",()=>{
 
 
 // TASTO V
-
 document.addEventListener("keydown", (e) => {
   if (e.code === "KeyV" && !e.repeat) {
+
+    console.log("Tasto V premuto");
+    console.log("Stato locked prima:", locked);
+
     if (locked) {
       document.exitPointerLock();
     } else {
