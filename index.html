@@ -398,10 +398,9 @@ theatreLoader.load(
   }
 });
     theatre.traverse((child) => {
-  console.log(
-    "Nome:", child.name,
-    "| Tipo:", child.type
-  );
+  if (/monitor|screen|display|vital|patient/i.test(child.name)) {
+    console.log("POSSIBILE MONITOR:", child.name);
+  }
 });
     console.log("Oggetti sala:", theatre);
 
