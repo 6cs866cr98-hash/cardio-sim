@@ -604,11 +604,10 @@ function enterSeat() {
   const targetLookAt = new THREE.Vector3(0, 1.8, -0.5);
 
   // ORIENTAMENTO: TESTA VERSO L'ALTO
-  const targetCamera = new THREE.Object3D();
-  targetCamera.position.copy(targetPosition);
-  targetCamera.up.set(1, 0, 0);
-  targetCamera.lookAt(targetLookAt);
-
+  const targetCamera = camera.clone();
+targetCamera.position.copy(targetPosition);
+targetCamera.up.set(1, 0, 0);
+targetCamera.lookAt(targetLookAt);
   animateCameraTo(
     targetPosition,
     targetCamera.quaternion,
