@@ -416,6 +416,13 @@ console.log("Punto massimo sala:", roomBounds.max);
     theatre.position.set(0, 0, 0);
 
     scene.add(theatre);
+    const screen = theatre.getObjectByName("Screen_Top");
+
+if (screen) {
+  console.log("SCHERMO:", screen);
+  console.log("MATERIALI:", screen.material);
+  console.log("GEOMETRIA:", screen.geometry);
+}
     const monitorNames = [
   "MonitorTower",
   "Tower_Monitor_Top",
