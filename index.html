@@ -957,6 +957,7 @@ const ecgData = {
   ]
 };
 
+  let selectedECG = "Ritmo sinusale normale";
 function selectECGCategory(category) {
   const list = document.getElementById("ecg-list");
   list.innerHTML = "";
@@ -974,7 +975,8 @@ function selectECGCategory(category) {
       });
 
       button.style.background = "#176044";
-      console.log("ECG selezionato:", name);
+      selectedECG = name;
+console.log("ECG selezionato:", selectedECG);
     };
 
     list.appendChild(button);
