@@ -495,25 +495,100 @@ console.log("Motore ECG inizializzato");
 
   scene.add(display);
 
-  // GRAFICA INIZIALE
+
+// MOTORE GRAFICO ECG ANIMATO
+let ecgStartTime = performance.now();
+
+function drawECG() {
+  const now = performance.now();
+  const elapsed = (now - ecgStartTime) / 1000;
+
+  const rhythm = window.selectedECG || "Ritmo sinusale normale";
+  const profile = ecgProfiles[rhythm];
+
   ctx.fillStyle = "#071016";
   ctx.fillRect(0, 0, 1024, 600);
 
+  // GRIGLIA ECG
+  ctx.strokeStyle = "#18302e";
+  ctx.lineWidth = 1;
+
+  for (let x = 0; x < 1024; x += 20) {
+    ctx.beginPath();
+    ctx.moveTo(x, 100);
+    ctx.lineTo(x, 570);
+    ctx.stroke();
+  }
+
+  for (let y = 100; y < 570; y += 20) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(1024, y);
+    ctx.stroke();
+  }
+
+  // INTESTAZIONE
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 34px Arial";
-  ctx.fillText("CARDIO-SIM MONITOR", 30, 55);
+  ctx.font = "bold 30px Arial";
+  ctx.fillText("CARDIO-SIM MONITOR", 25, 45);
 
-  ctx.fillStyle = "#00ff88";
-  ctx.font = "bold 65px Arial";
-  ctx.fillText("HR 72", 40, 160);
+  if (profile && profile.type === "sinus") {
+    ctx.fillStyle = "#00ff88";
+    ctx.font = "bold 42px Arial";
+    ctx.fillText("HR " + profile.bpm, 30, 95);
 
+    // TRACCIATO SINUSALE DIMOSTRATIVO
+    ctx.strokeStyle = "#00ff88";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+
+    for (let x = 0; x < 1024; x++) {
+      const t = (x / 1024 * 4 + elapsed) *
+        profile.bpm / 60 * Math.PI * 2;
+
+      const phase = ((t % (Math.PI * 2)) +
+        Math.PI * 2) % (Math.PI * 2);
+
+      let wave = 0;
+
+      wave += 0.12 * Math.exp(-Math.pow((phase - 0.7) / 0.16, 2));
+      wave -= 0.12 * Math.exp(-Math.pow((phase - 2.0) / 0.045, 2));
+      wave += 1.0 * Math.exp(-Math.pow((phase - 2.15) / 0.055, 2));
+      wave -= 0.28 * Math.exp(-Math.pow((phase - 2.32) / 0.07, 2));
+      wave += 0.30 * Math.exp(-Math.pow((phase - 3.8) / 0.30, 2));
+
+      const y = 340 - wave * 115;
+
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = "#ffcc44";
+    ctx.font = "bold 30px Arial";
+    ctx.fillText(rhythm.toUpperCase(), 30, 100);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "24px Arial";
+    ctx.fillText("TRACCIATO IN SVILUPPO", 30, 340);
+  }
+
+  // PARAMETRI
   ctx.fillStyle = "#00d9ff";
-  ctx.fillText("SpO2 98%", 40, 260);
+  ctx.font = "bold 34px Arial";
+  ctx.fillText("SpO2 98%", 30, 490);
 
   ctx.fillStyle = "#ffffff";
-  ctx.fillText("BP 120/80", 40, 360);
+  ctx.fillText("BP 120/80", 30, 545);
 
   texture.needsUpdate = true;
+
+  requestAnimationFrame(drawECG);
+}
+
+drawECG();
+
 
   console.log("DISPLAY ECG CREATO");
 }
