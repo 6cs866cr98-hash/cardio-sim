@@ -415,6 +415,13 @@ console.log("Punto massimo sala:", roomBounds.max);
     theatre.position.set(0, 0, 0);
 
     scene.add(theatre);
+    const stoolSeat = theatre.getObjectByName("Stool_Seat");
+
+if (stoolSeat) {
+  const stoolPosition = new THREE.Vector3();
+  stoolSeat.getWorldPosition(stoolPosition);
+  console.log("Posizione sgabello:", stoolPosition);
+}
     // SOFFITTO
 const ceiling = new THREE.Mesh(
   new THREE.BoxGeometry(16.8, 0.15, 12.49),
