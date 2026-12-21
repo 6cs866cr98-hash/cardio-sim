@@ -416,6 +416,30 @@ console.log("Punto massimo sala:", roomBounds.max);
     theatre.position.set(0, 0, 0);
 
     scene.add(theatre);
+    const monitorNames = [
+  "MonitorTower",
+  "Tower_Monitor_Top",
+  "Tower_Monitor_Bottom",
+  "Cart_Screen",
+  "Screen_Top",
+  "Screen_Bottom"
+];
+
+monitorNames.forEach((name) => {
+  const obj = theatre.getObjectByName(name);
+
+  if (obj) {
+    const pos = new THREE.Vector3();
+    const rot = new THREE.Euler();
+
+    obj.getWorldPosition(pos);
+    obj.getWorldQuaternion(new THREE.Quaternion());
+
+    console.log("MONITOR:", name);
+    console.log("Posizione:", pos);
+    console.log("Dimensioni:", new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()));
+  }
+});
     // REGISTRA GLI OGGETTI DELLA SALA
 theatre.updateMatrixWorld(true);
 
