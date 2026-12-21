@@ -429,6 +429,8 @@ const normal = new THREE.Vector3(0, 0, 1);
 normal.applyQuaternion(worldQuaternion);
 
 console.log("ORIENTAMENTO REALE:", normal);
+  console.log("UV SCHERMO:", screen.geometry.attributes.uv);
+console.log("DIMENSIONI GEOMETRIA:", screen.geometry.boundingBox);
 }
     console.log(
   "ROTATION SCHERMO:",
