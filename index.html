@@ -1253,7 +1253,10 @@ if (profile) {
     monitorZoomContext.drawImage(canvas, 0, 0, monitorZoomCanvas.width, monitorZoomCanvas.height);
   }
 
+  requestAnimationFrame(drawECG);
 }
+
+drawECG();
 
   console.log("DISPLAY ECG CREATO");
 }
@@ -1672,9 +1675,6 @@ if(keys["KeyD"] && canMove(right))
     camera.position.y=2.8;
   }
 
-  // Aggiorna la texture ECG nello stesso frame del rendering 3D.
-  // Evita la desincronizzazione tra due requestAnimationFrame indipendenti.
-  drawECG();
   renderer.render(scene,camera);
 }
 
