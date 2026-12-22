@@ -606,6 +606,9 @@ const simulatedVitals = {
 function drawECG() {
   const now = performance.now();
   const elapsed = (now - ecgStartTime) / 1000;
+  // Allinea lo scorrimento alla griglia orizzontale: 70 px/s = 1 px per step.
+  // Evita variazioni sub-pixel tra frame che fanno tremolare la traccia.
+  const traceElapsed = Math.floor(elapsed * 70) / 70;
   let displayedQrsAxis = null;
 
   const rhythm = window.selectedECG || "Ritmo sinusale normale";
@@ -1149,7 +1152,7 @@ if (profile) {
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     for (let px = 0; px < cellWidth; px++) {
-      const t = elapsed + px / 70;
+      const t = traceElapsed + px / 70;
       const rawWave = sampleECG(t);
       const baseWave = lead.kind === "limb"
         ? limbLeadECGValue(rawWave, t, lead.name)
@@ -1172,7 +1175,7 @@ if (profile) {
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   for (let px = 0; px < gridRight; px++) {
-    const t = elapsed + px / 70;
+    const t = traceElapsed + px / 70;
     const wave = territoryPatternValue(
       limbLeadECGValue(sampleECG(t), t, "II"), t, "II"
     );
