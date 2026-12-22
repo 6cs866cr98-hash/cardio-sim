@@ -845,6 +845,32 @@ if (profile) {
     const angle = limbLeadAngles[name] * Math.PI / 180;
     return wave * Math.cos(angle - frontalAxis);
   };
+
+  // Progressione precordiale didattica per il ritmo sinusale:
+  // sostituisce il QRS comune con morfologie R/S differenti da V1 a V6.
+  // Non pretende di simulare un modello cardiaco tridimensionale.
+  const precordialQRS = {
+    V1: { q: -0.08, r: 0.22, s: -0.82 },
+    V2: { q: -0.10, r: 0.48, s: -0.68 },
+    V3: { q: -0.12, r: 0.78, s: -0.48 },
+    V4: { q: -0.12, r: 1.00, s: -0.28 },
+    V5: { q: -0.10, r: 0.92, s: -0.16 },
+    V6: { q: -0.08, r: 0.78, s: -0.10 }
+  };
+  const precordialLeadValue = (rawWave, time, name) => {
+    const shape = precordialQRS[name];
+    if (!shape || profile.type !== "sinus") return rawWave;
+    const p = phaseAt(time, cycle);
+    const originalQRS =
+      gaussian(p, 0.295, 0.012, -0.15) +
+      gaussian(p, 0.320, 0.0138, 1.00) +
+      gaussian(p, 0.350, 0.0162, -0.25);
+    const leadQRS =
+      gaussian(p, 0.295, 0.012, shape.q) +
+      gaussian(p, 0.320, 0.0138, shape.r) +
+      gaussian(p, 0.350, 0.0162, shape.s);
+    return rawWave - originalQRS + leadQRS;
+  };
   const leadLayout = [
     { name: "I",  kind: "limb" },
     { name: "aVR",kind: "limb" },
@@ -900,7 +926,7 @@ if (profile) {
       const rawWave = sampleECG(t);
       const wave = lead.kind === "limb"
         ? limbLeadValue(rawWave, lead.name)
-        : rawWave * lead.gain * lead.polarity;
+        : precordialLeadValue(rawWave, t, lead.name) * lead.gain * lead.polarity;
       const y = baseline - wave * leadAmplitude;
       if (px === 0) ctx.moveTo(left + px, y);
       else ctx.lineTo(left + px, y);
