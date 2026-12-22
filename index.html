@@ -175,6 +175,31 @@ renderer.outputEncoding = THREE.sRGBEncoding;
 
 document.body.appendChild(renderer.domElement);
 renderer.domElement.style.position = "absolute";
+
+let monitorWorldPosition = null;
+let monitorNear = false;
+let monitorZoomOpen = false;
+let monitorSavedLocked = false;
+const monitorHint = document.createElement("div");
+monitorHint.textContent = "E — VISUALIZZA ECG";
+monitorHint.style.cssText = "display:none;position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:20;padding:12px 20px;background:#071923ee;border:1px solid #43e6ce;border-radius:9px;color:#43e6ce;font:bold 15px Arial;pointer-events:none;";
+document.body.appendChild(monitorHint);
+
+const monitorZoomPanel = document.createElement("div");
+monitorZoomPanel.style.cssText = "display:none;position:fixed;inset:0;z-index:2000;background:rgba(3,10,15,.94);align-items:center;justify-content:center;flex-direction:column;padding:3vw;pointer-events:auto;";
+const monitorZoomTitle = document.createElement("div");
+monitorZoomTitle.textContent = "CARDIO-SIM · ECG 12 DERIVAZIONI";
+monitorZoomTitle.style.cssText = "color:#43e6ce;font:bold 20px Arial;letter-spacing:2px;margin-bottom:16px;text-align:center;";
+const monitorZoomCanvas = document.createElement("canvas");
+monitorZoomCanvas.width = 1024;
+monitorZoomCanvas.height = 600;
+monitorZoomCanvas.style.cssText = "width:min(94vw,1500px);height:auto;max-height:78vh;object-fit:contain;border:1px solid #34515f;border-radius:8px;background:#071016;";
+const monitorZoomHint = document.createElement("div");
+monitorZoomHint.textContent = "Premi E o ESC per tornare alla sala";
+monitorZoomHint.style.cssText = "color:#a7c3ca;font:14px Arial;margin-top:14px;text-align:center;";
+monitorZoomPanel.append(monitorZoomTitle,monitorZoomCanvas,monitorZoomHint);
+document.body.appendChild(monitorZoomPanel);
+const monitorZoomContext = monitorZoomCanvas.getContext("2d");
 renderer.domElement.style.top = "0";
 renderer.domElement.style.left = "0";
 
@@ -417,7 +442,11 @@ console.log("Punto massimo sala:", roomBounds.max);
 
     scene.add(theatre);
     const screen = theatre.getObjectByName("Screen_Top");
-    
+    if (screen) {
+      theatre.updateMatrixWorld(true);
+      monitorWorldPosition = screen.getWorldPosition(new THREE.Vector3()).clone();
+    }
+
 // CREAZIONE DISPLAY ECG
 if (screen) {
   const canvas = document.createElement("canvas");
@@ -474,6 +503,11 @@ const ecgProfiles = {
 
   // 5. ALTERAZIONI ECG
   "Sopraslivellamento ST": { bpm: null, type: "st_elevation" },
+  "STEMI anteriore (V1–V4)": { bpm: null, type: "stemi_anterior" },
+  "STEMI inferiore (II, III, aVF)": { bpm: null, type: "stemi_inferior" },
+  "STEMI laterale (I, aVL, V5–V6)": { bpm: null, type: "stemi_lateral" },
+  "Pattern posteriore (V1–V3)": { bpm: null, type: "stemi_posterior" },
+  "Ischemia subendocardica diffusa": { bpm: null, type: "subendocardial" },
   "Sottoslivellamento ST": { bpm: null, type: "st_depression" },
   "Onde T invertite": { bpm: null, type: "inverted_t" },
   "Onde T appuntite": { bpm: null, type: "peaked_t" },
@@ -784,6 +818,14 @@ if (profile) {
       }
     }
 
+    // Pattern ischemici territoriali: la distribuzione per derivazione
+    // viene applicata successivamente, nel rendering delle singole derivazioni.
+    else if (profile.type === "stemi_anterior" || profile.type === "stemi_inferior" ||
+             profile.type === "stemi_lateral" || profile.type === "stemi_posterior" ||
+             profile.type === "subendocardial") {
+      wave = normalComplex(phaseAt(t, cycle));
+    }
+
     // Alterazioni ST-T e intervalli: rappresentazioni schematiche
     else if (profile.type === "st_elevation" || profile.type === "st_depression" ||
              profile.type === "inverted_t" || profile.type === "peaked_t" ||
@@ -951,6 +993,33 @@ if (profile) {
     }
     return rawWave * lead.gain * lead.polarity;
   };
+  const territoryPatternValue = (wave, time, leadName) => {
+    const p = phaseAt(time, cycle);
+    let st = 0;
+    let invertT = false;
+    const set = (leads) => leads.includes(leadName);
+
+    if (profile.type === "stemi_anterior") {
+      if (set(["V1","V2","V3","V4"])) { st = 0.24; invertT = true; }
+      else if (set(["II","III","aVF"])) st = -0.12;
+    } else if (profile.type === "stemi_inferior") {
+      if (set(["II","III","aVF"])) { st = 0.24; invertT = true; }
+      else if (set(["I","aVL"])) st = -0.12;
+    } else if (profile.type === "stemi_lateral") {
+      if (set(["I","aVL","V5","V6"])) { st = 0.22; invertT = true; }
+      else if (set(["III","aVF"])) st = -0.11;
+    } else if (profile.type === "stemi_posterior") {
+      if (set(["V1","V2","V3"])) st = -0.20;
+    } else if (profile.type === "subendocardial") {
+      if (set(["I","II","III","aVL","aVF","V4","V5","V6"])) st = -0.16;
+      else if (leadName === "aVR") st = 0.10;
+    }
+
+    if (st !== 0) wave += st * gaussian(p, 0.46, 0.055, 1);
+    if (invertT) wave -= 0.48 * gaussian(p, 0.57, 0.065, 1);
+    return wave;
+  };
+
   const leadLayout = [
     { name: "I",  kind: "limb" },
     { name: "aVR",kind: "limb" },
@@ -1004,9 +1073,10 @@ if (profile) {
     for (let px = 0; px < cellWidth; px++) {
       const t = elapsed + px / 70;
       const rawWave = sampleECG(t);
-      const wave = lead.kind === "limb"
+      const baseWave = lead.kind === "limb"
         ? limbLeadECGValue(rawWave, t, lead.name)
         : precordialLeadValue(rawWave, t, lead);
+      const wave = territoryPatternValue(baseWave, t, lead.name);
       const y = baseline - wave * leadAmplitude;
       if (px === 0) ctx.moveTo(left + px, y);
       else ctx.lineTo(left + px, y);
@@ -1025,7 +1095,9 @@ if (profile) {
   ctx.beginPath();
   for (let px = 0; px < gridRight; px++) {
     const t = elapsed + px / 70;
-    const wave = limbLeadECGValue(sampleECG(t), t, "II");
+    const wave = territoryPatternValue(
+      limbLeadECGValue(sampleECG(t), t, "II"), t, "II"
+    );
     const y = rhythmBaseline - wave * leadAmplitude;
     if (px === 0) ctx.moveTo(px, y);
     else ctx.lineTo(px, y);
@@ -1084,6 +1156,10 @@ if (profile) {
   ctx.fillText("*Dato simulato", 745, 553);
 
   texture.needsUpdate = true;
+
+  if (monitorZoomOpen) {
+    monitorZoomContext.drawImage(canvas, 0, 0, monitorZoomCanvas.width, monitorZoomCanvas.height);
+  }
 
   requestAnimationFrame(drawECG);
 }
@@ -1361,6 +1437,18 @@ function exitSeat() {
 document.addEventListener("keydown", (e) => {
   if (e.code !== "KeyE" || e.repeat) return;
 
+  if (monitorNear && !seated) {
+    monitorZoomOpen = !monitorZoomOpen;
+    monitorZoomPanel.style.display = monitorZoomOpen ? "flex" : "none";
+    if (monitorZoomOpen) {
+      monitorSavedLocked = locked;
+      if (locked) document.exitPointerLock();
+    } else if (monitorSavedLocked) {
+      renderer.domElement.requestPointerLock();
+    }
+    return;
+  }
+
   if (!seated && !nearStool) return;
 
   eHoldTimer = setTimeout(() => {
@@ -1374,6 +1462,14 @@ document.addEventListener("keydown", (e) => {
 
     eHoldTimer = null;
   }, 500);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Escape" && monitorZoomOpen) {
+    monitorZoomOpen = false;
+    monitorZoomPanel.style.display = "none";
+    if (monitorSavedLocked) renderer.domElement.requestPointerLock();
+  }
 });
 
 document.addEventListener("keyup", (e) => {
@@ -1442,6 +1538,14 @@ if (cameraTransition) {
     if (callback) callback();
   }
 }
+  // RILEVAMENTO VICINANZA MONITOR ECG
+  if (monitorWorldPosition) {
+    monitorNear = camera.position.distanceTo(monitorWorldPosition) < 2.6 && !seated;
+  } else {
+    monitorNear = false;
+  }
+  monitorHint.style.display = monitorNear && !monitorZoomOpen ? "block" : "none";
+
   // RILEVAMENTO VICINANZA SGABELLO
 const stoolDistance = Math.hypot(
   camera.position.x - (-1.1),
