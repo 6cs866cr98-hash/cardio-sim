@@ -401,6 +401,10 @@ button:hover { background: #0aa99a; }
 #anatomy-panel header { padding:17px 18px 12px; border-bottom:1px solid #ffffff20; }
 #anatomy-panel header strong { color:#71e2ce; font-size:12px; letter-spacing:2px; }
 #anatomy-panel header p { margin:7px 0 0; color:#a9c1c5; font-size:11px; line-height:1.5; }
+#anatomy-systems { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 10px; }
+.anatomy-system { padding:7px 9px; border:1px solid #45616a; border-radius:6px; color:#c8dddd; background:#102630; cursor:pointer; font:600 9px Arial,sans-serif; letter-spacing:.5px; }
+.anatomy-system.active { border-color:#71e2ce; color:#071923; background:#71e2ce; }
+.anatomy-system.off { opacity:.48; text-decoration:line-through; }
 #anatomy-search { margin:12px; padding:10px 11px; color:white; background:#102630; border:1px solid #45616a; border-radius:6px; outline:none; }
 #anatomy-list { overflow:auto; padding:0 10px 12px; }
 .anatomy-item { display:block; width:100%; text-align:left; margin:3px 0; padding:9px 10px; border:1px solid transparent; border-radius:6px; color:#d8e8e8; background:#10232b; cursor:pointer; font-size:12px; }
@@ -765,9 +769,25 @@ document.body.appendChild(anatomyLauncher);
 
 const anatomyPanel = document.createElement("section");
 anatomyPanel.id = "anatomy-panel";
-anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
+anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><div id="anatomy-systems" aria-label="Filtri dei sistemi anatomici"></div><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
 document.body.appendChild(anatomyPanel);
 
+const anatomyOriginalVisibility = new Map(anatomyMeshes.map(mesh => [mesh.uuid, mesh.visible]));
+const anatomySystemState = new Map();
+const anatomySystemDefinitions = [
+  { key:"cardiovascular", label:"Cardiovascolare", test:n => /heart|cardiac|aorta|arter|vein|vena|vascular|pulmonary_vessels|coronary/.test(n) },
+  { key:"respiratory", label:"Respiratorio", test:n => /lung|pleur|trachea|bronch|diaphragm/.test(n) },
+  { key:"nervous", label:"Nervoso", test:n => /nerve|nerv/.test(n) },
+  { key:"skeletal", label:"Scheletrico", test:n => /bone|stern|rib|cartilage|skeleton|vertebr/.test(n) },
+  { key:"digestive", label:"Digerente", test:n => /liver|stomach|spleen|pancreas|gallbladder|intestin|bowel|esophag|colon|rectum/.test(n) },
+  { key:"urinary", label:"Urinario", test:n => /kidney|renal|bladder|ureter|urethra/.test(n) },
+  { key:"lymphatic", label:"Linfatico", test:n => /lymph|lym|thymus|node/.test(n) },
+  { key:"integumentary", label:"Cute", test:n => /skin|cutaneous|epiderm|dermis/.test(n) }
+];
+function anatomySystemFor(mesh) {
+  const name = (mesh.name || "").toLowerCase();
+  return anatomySystemDefinitions.find(system => system.test(name))?.key || "other";
+}
 const anatomyOriginalMaterials = new Map();
 anatomyMeshes.forEach(mesh => {
   const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -804,9 +824,17 @@ function restoreAnatomyOpacity() {
     });
   });
 }
+function restoreAnatomyVisibility() {
+  anatomyMeshes.forEach(mesh => {
+    mesh.visible = anatomyOriginalVisibility.get(mesh.uuid) ?? true;
+  });
+  anatomySystemState.clear();
+  renderAnatomySystems();
+}
 function restoreAnatomyView() {
   restoreAnatomyHighlight();
   restoreAnatomyOpacity();
+  restoreAnatomyVisibility();
   document.querySelectorAll(".anatomy-item").forEach(button => button.classList.remove("active"));
   document.getElementById("anatomy-detail").textContent = "Vista completa ripristinata. Seleziona una struttura per isolarla.";
 }
@@ -842,11 +870,40 @@ function selectAnatomyMesh(mesh) {
     button.classList.toggle("active", button.dataset.meshId === mesh.uuid);
   });
 }
+function renderAnatomySystems() {
+  const container = document.getElementById("anatomy-systems");
+  if (!container) return;
+  container.innerHTML = "";
+  const present = new Set(anatomyMeshes.map(anatomySystemFor));
+  anatomySystemDefinitions.filter(system => present.has(system.key)).forEach(system => {
+    const button = document.createElement("button");
+    const enabled = anatomySystemState.get(system.key) !== false;
+    button.className = "anatomy-system" + (enabled ? " active" : " off");
+    button.type = "button";
+    button.textContent = system.label;
+    button.title = (enabled ? "Nascondi " : "Mostra ") + system.label.toLowerCase();
+    button.setAttribute("aria-pressed", String(enabled));
+    button.addEventListener("click", () => {
+      const next = !enabled;
+      anatomySystemState.set(system.key, next);
+      anatomyMeshes.forEach(mesh => {
+        if (anatomySystemFor(mesh) === system.key) {
+          mesh.visible = next ? (anatomyOriginalVisibility.get(mesh.uuid) ?? true) : false;
+        }
+      });
+      if (activeAnatomyMesh && !activeAnatomyMesh.visible) restoreAnatomyHighlight();
+      renderAnatomySystems();
+      renderAnatomyList(document.getElementById("anatomy-search").value);
+      document.getElementById("anatomy-detail").textContent = system.label + (next ? " visualizzato." : " nascosto.");
+    });
+    container.appendChild(button);
+  });
+}
 function renderAnatomyList(filter = "") {
   const list = document.getElementById("anatomy-list");
   list.innerHTML = "";
   const query = filter.toLowerCase().trim();
-  const matches = anatomyMeshes.filter(mesh => anatomyLabel(mesh.name || "").toLowerCase().includes(query));
+  const matches = anatomyMeshes.filter(mesh => mesh.visible && anatomyLabel(mesh.name || "").toLowerCase().includes(query));
   matches.slice(0, 120).forEach(mesh => {
     const button = document.createElement("button");
     button.className = "anatomy-item";
@@ -867,6 +924,7 @@ function renderAnatomyList(filter = "") {
     list.appendChild(note);
   }
 }
+renderAnatomySystems();
 renderAnatomyList();
 anatomyLauncher.style.display = "block";
 anatomyLauncher.addEventListener("click", () => {
