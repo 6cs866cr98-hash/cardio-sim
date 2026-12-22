@@ -1147,10 +1147,10 @@ if (profile) {
   // Campiona una sola volta la forma d'onda di base per ogni punto temporale.
   // Le 12 derivazioni condividono gli stessi istanti: ricalcolare sampleECG
   // per ogni derivazione era lavoro duplicato e pesante per la CPU.
-  const ecgSampleCount = Math.ceil(gridRight * 4);
+  const ecgSampleCount = Math.ceil(gridRight);
   const rawWaveCache = new Float32Array(ecgSampleCount + 1);
   for (let sample = 0; sample <= ecgSampleCount; sample++) {
-    const sampleTime = traceElapsed + (sample / 4) / 70;
+    const sampleTime = traceElapsed + sample / 70;
     rawWaveCache[sample] = sampleECG(sampleTime);
   }
 
@@ -1186,10 +1186,10 @@ if (profile) {
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     // Sovracampionamento a 4 punti per pixel: conserva la definizione dei QRS stretti.
-    for (let sample = 0; sample < cellWidth * 4; sample++) {
-      const px = sample / 4;
+    for (let sample = 0; sample < cellWidth; sample++) {
+      const px = sample;
       const t = traceElapsed + px / 70;
-      const rawWave = rawWaveCache[sample];
+      const rawWave = rawWaveCache[sample + Math.floor(left)];
       const baseWave = lead.kind === "limb"
         ? limbLeadECGValue(rawWave, t, lead.name)
         : precordialLeadValue(rawWave, t, lead);
@@ -1211,8 +1211,8 @@ if (profile) {
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   // Stesso sovracampionamento a 4 punti per pixel per la striscia lunga in DII.
-  for (let sample = 0; sample < gridRight * 4; sample++) {
-    const px = sample / 4;
+  for (let sample = 0; sample < gridRight; sample++) {
+    const px = sample;
     const t = traceElapsed + px / 70;
     const wave = territoryPatternValue(
       limbLeadECGValue(rawWaveCache[sample], t, "II"), t, "II"
@@ -1286,8 +1286,7 @@ if (profile) {
     monitorZoomContext.drawImage(canvas, 0, 0, monitorZoomCanvas.width, monitorZoomCanvas.height);
   }
 
-  // TEST TEMPORANEO: aggiornamento continuo ECG disattivato.
-  // drawECG() viene eseguito una sola volta all'avvio.
+  requestAnimationFrame(drawECG);
 }
 
 drawECG();
