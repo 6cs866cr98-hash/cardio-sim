@@ -828,19 +828,36 @@ if (profile) {
     return wave;
   }
 
+  // Asse frontale didattico: le sei derivazioni degli arti sono proiezioni
+  // dello stesso vettore e rispettano Einthoven e Goldberger.
+  // L'asse medio è provvisoriamente fissato a +60°: in seguito sarà
+  // reso dipendente dalla morfologia di P, QRS e T.
+  const frontalAxis = 60 * Math.PI / 180;
+  const limbLeadAngles = {
+    I: 0,
+    II: 60,
+    III: 120,
+    aVR: -150,
+    aVL: -30,
+    aVF: 90
+  };
+  const limbLeadValue = (wave, name) => {
+    const angle = limbLeadAngles[name] * Math.PI / 180;
+    return wave * Math.cos(angle - frontalAxis);
+  };
   const leadLayout = [
-    { name: "I",    gain: 0.82, polarity: 1.00 },
-    { name: "aVR",  gain: 0.72, polarity: -0.82 },
-    { name: "V1",   gain: 0.72, polarity: -0.62 },
-    { name: "V4",   gain: 1.00, polarity: 1.00 },
-    { name: "II",   gain: 1.00, polarity: 1.00 },
-    { name: "aVL",  gain: 0.62, polarity: 0.72 },
-    { name: "V2",   gain: 0.82, polarity: -0.18 },
-    { name: "V5",   gain: 0.96, polarity: 0.96 },
-    { name: "III",  gain: 0.78, polarity: 0.82 },
-    { name: "aVF",  gain: 0.88, polarity: 0.96 },
-    { name: "V3",   gain: 0.92, polarity: 0.55 },
-    { name: "V6",   gain: 0.86, polarity: 0.90 }
+    { name: "I",  kind: "limb" },
+    { name: "aVR",kind: "limb" },
+    { name: "V1", kind: "precordial", gain: 0.72, polarity: -0.62 },
+    { name: "V4", kind: "precordial", gain: 1.00, polarity: 1.00 },
+    { name: "II", kind: "limb" },
+    { name: "aVL",kind: "limb" },
+    { name: "V2", kind: "precordial", gain: 0.82, polarity: -0.18 },
+    { name: "V5", kind: "precordial", gain: 0.96, polarity: 0.96 },
+    { name: "III",kind: "limb" },
+    { name: "aVF",kind: "limb" },
+    { name: "V3", kind: "precordial", gain: 0.92, polarity: 0.55 },
+    { name: "V6", kind: "precordial", gain: 0.86, polarity: 0.90 }
   ];
   const rowHeight = (gridBottom - gridTop) / 4;
   const cellWidth = gridRight / 4;
@@ -880,7 +897,10 @@ if (profile) {
     ctx.beginPath();
     for (let px = 0; px < cellWidth; px++) {
       const t = elapsed + px / 70;
-      const wave = sampleECG(t) * lead.gain * lead.polarity;
+      const rawWave = sampleECG(t);
+      const wave = lead.kind === "limb"
+        ? limbLeadValue(rawWave, lead.name)
+        : rawWave * lead.gain * lead.polarity;
       const y = baseline - wave * leadAmplitude;
       if (px === 0) ctx.moveTo(left + px, y);
       else ctx.lineTo(left + px, y);
@@ -899,7 +919,7 @@ if (profile) {
   ctx.beginPath();
   for (let px = 0; px < gridRight; px++) {
     const t = elapsed + px / 70;
-    const wave = sampleECG(t);
+    const wave = limbLeadValue(sampleECG(t), "II");
     const y = rhythmBaseline - wave * leadAmplitude;
     if (px === 0) ctx.moveTo(px, y);
     else ctx.lineTo(px, y);
