@@ -641,6 +641,14 @@ patient.traverse((child) => {
   else if (name.includes("vein") || name.includes("vena")) tissueColor = 0x3978c5;
   else if (name.includes("heart") || name.includes("cardiac")) tissueColor = 0xc43b48;
   else if (name.includes("lung") || name.includes("pleura")) tissueColor = 0xe99aab;
+  // Strutture del mediastino presenti nel modello 3D.
+  else if (name.includes("trachea") || name.includes("bronch")) tissueColor = 0xe5c99a;
+  else if (name.includes("esophagus")) tissueColor = 0xd88772;
+  else if (name.includes("thymus")) tissueColor = 0xc98eaa;
+  else if (name.includes("nerve")) tissueColor = 0xe6c85c;
+  else if (name.includes("aorta") || name.includes("arteries_thorax")) tissueColor = 0xd94740;
+  else if (name.includes("vena_cava") || name.includes("veins_thorax")) tissueColor = 0x477fc5;
+  else if (name.includes("pulmonary_vessels")) tissueColor = 0x9d5a9c;
   else if (name.includes("liver")) tissueColor = 0x9b5948;
   else if (name.includes("stomach")) tissueColor = 0xe6a078;
   else if (name.includes("spleen")) tissueColor = 0x85506f;
@@ -727,10 +735,19 @@ function anatomyLabel(raw) {
 }
 function anatomyCategory(raw) {
   const n = String(raw).toLowerCase();
-  if (n.includes("heart") || n.includes("cardiac")) return "Struttura cardiaca";
-  if (n.includes("lung") || n.includes("bronch") || n.includes("pleur")) return "Struttura toracica";
+  if (n.includes("heart") || n.includes("cardiac")) return "Cuore · mediastino";
+  if (n.includes("trachea")) return "Trachea · mediastino";
+  if (n.includes("bronch")) return "Bronchi principali · mediastino";
+  if (n.includes("esophagus")) return "Esofago · mediastino";
+  if (n.includes("thymus")) return "Timo · mediastino";
+  if (n.includes("nerve")) return "Nervi toracici";
+  if (n.includes("aorta")) return "Aorta toracica";
+  if (n.includes("vena_cava_superior")) return "Vena cava superiore";
+  if (n.includes("vena_cava_inferior")) return "Vena cava inferiore";
+  if (n.includes("pulmonary_vessels")) return "Vasi polmonari";
   if (n.includes("arter")) return "Vaso arterioso";
   if (n.includes("vein") || n.includes("vena")) return "Vaso venoso";
+  if (n.includes("lung") || n.includes("pleur")) return "Struttura toracica";
   if (n.includes("bone") || n.includes("stern") || n.includes("rib") || n.includes("cartilage")) return "Struttura scheletrica";
   if (n.includes("skin")) return "Rivestimento esterno";
   return "Elemento anatomico del modello";
@@ -857,7 +874,12 @@ document.getElementById("anatomy-close").addEventListener("click", () => anatomy
 document.getElementById("anatomy-restore").addEventListener("click", restoreAnatomyView);
 document.getElementById("anatomy-search").addEventListener("input", event => renderAnatomyList(event.target.value));
 document.addEventListener("keydown", event => {
-  if (event.code === "KeyH" && !event.repeat) {
+  const target = event.target;
+  const typing = target && (
+    target.isContentEditable ||
+    /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
+  );
+  if (event.code === "KeyH" && !event.repeat && !typing) {
     if (locked) document.exitPointerLock();
     anatomyPanel.classList.toggle("open");
   }
@@ -2054,6 +2076,16 @@ document.addEventListener("keydown", (e) => {
 });
   // ROTAZIONE VISUALE CON MOUSE
 document.addEventListener("mousemove", (e) => {
+  if (seated && seatedLookDragging) {
+    const dx = e.clientX - seatedLastX;
+    const dy = e.clientY - seatedLastY;
+    seatedLastX = e.clientX;
+    seatedLastY = e.clientY;
+    camera.rotateY(-dx * 0.004);
+    camera.rotateX(-dy * 0.004);
+    seatedDragPitch = Math.max(-1.35, Math.min(1.35, seatedDragPitch - dy * 0.004));
+    return;
+  }
   if (!locked) return;
 
   yaw -= e.movementX * 0.002;
@@ -2064,6 +2096,27 @@ document.addEventListener("mousemove", (e) => {
   camera.rotation.order = "YXZ";
   camera.rotation.set(pitch, yaw, 0);
 });
+
+// In modalità seduta, trascina con il tasto sinistro per orientare la visuale.
+let seatedLookDragging = false;
+let seatedLastX = 0;
+let seatedLastY = 0;
+let seatedDragPitch = 0;
+renderer.domElement.style.cursor = "default";
+renderer.domElement.addEventListener("mousedown", event => {
+  if (!seated || event.button !== 0) return;
+  seatedLookDragging = true;
+  seatedLastX = event.clientX;
+  seatedLastY = event.clientY;
+  renderer.domElement.style.cursor = "grabbing";
+  event.preventDefault();
+});
+document.addEventListener("mouseup", event => {
+  if (event.button !== 0) return;
+  seatedLookDragging = false;
+  renderer.domElement.style.cursor = seated ? "grab" : "default";
+});
+
  // MODALITÀ SEDUTA - PRESSIONE E PER 0.5 SECONDI
 
 
@@ -2076,6 +2129,8 @@ function enterSeat() {
   document.exitPointerLock();
 
   seated = true;
+  seatedDragPitch = 0;
+  renderer.domElement.style.cursor = "grab";
 
   // POSIZIONE SOPRA IL PAZIENTE
   const targetPosition = new THREE.Vector3(0, 3.8, -0.5);
@@ -2100,6 +2155,8 @@ targetCamera.lookAt(targetLookAt);
 
 function exitSeat() {
   seated = false;
+  seatedLookDragging = false;
+  renderer.domElement.style.cursor = "default";
 
   const targetQuaternion = new THREE.Quaternion();
   targetQuaternion.setFromEuler(
