@@ -891,14 +891,34 @@ if (profile) {
   // Nei blocchi di branca, separa didatticamente le forze iniziali
   // dalle forze terminali del QRS nel piano frontale.
   const limbLeadECGValue = (rawWave, time, name) => {
-    if (profile.type !== "rbbb" && profile.type !== "lbbb") {
-      return limbLeadValue(rawWave, name);
-    }
     const p = phaseAt(time, cycle);
     const leadAngle = limbLeadAngles[name] * Math.PI / 180;
     const project = (amplitude, axis) =>
       amplitude * Math.cos(leadAngle - axis * Math.PI / 180);
 
+    // Nel ritmo sinusale P, QRS e T hanno assi elettrici leggermente diversi.
+    // Ogni componente è proiettata separatamente: le relazioni tra derivazioni
+    // degli arti restano coerenti (Einthoven/Goldberger).
+    if (profile.type === "sinus") {
+      const pWave = gaussian(p, 0.17, 0.027, 0.12);
+      const qrsWave =
+        gaussian(p, 0.295, 0.012, -0.15) +
+        gaussian(p, 0.320, 0.0138, 1.00) +
+        gaussian(p, 0.350, 0.0162, -0.25);
+      const tWave = gaussian(p, 0.57, 0.065, 0.30);
+      const baseline = rawWave - pWave - qrsWave - tWave;
+      return limbLeadValue(baseline, name) +
+        project(pWave, 60) +
+        project(qrsWave, 60) +
+        project(tWave, 45);
+    }
+
+    if (profile.type !== "rbbb" && profile.type !== "lbbb") {
+      return limbLeadValue(rawWave, name);
+    }
+
+    // Nei blocchi di branca, separa didatticamente le forze iniziali
+    // dalle forze terminali del QRS nel piano frontale.
     let originalQRS;
     let replacementQRS;
     if (profile.type === "rbbb") {
