@@ -970,7 +970,7 @@ const anatomySectionToggle = document.getElementById("anatomy-section-toggle");
 const anatomySectionValue = document.getElementById("anatomy-section-value");
 const anatomySectionInvert = document.getElementById("anatomy-section-invert");
 const anatomySectionReset = document.getElementById("anatomy-section-reset");
-const anatomySectionAxisVector = { x: new THREE.Vector3(-1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,-1) };
+const anatomySectionAxisVector = { x: new THREE.Vector3(-1,0,0), y: new THREE.Vector3(0,-1,0), z: new THREE.Vector3(0,0,-1) };
 anatomySectionBounds = new THREE.Box3().setFromObject(patient);
 function updateAnatomySectionPlane() {
   const axis = anatomySectionAxis.value;
@@ -996,7 +996,7 @@ function updateAnatomySectionPlane() {
 function resetAnatomySection() {
   anatomySectionEnabled = false;
   anatomySectionInverted = false;
-  anatomySectionAxis.value = "z";
+  anatomySectionAxis.value = "y";
   anatomySectionSlider.value = "0";
   anatomySectionToggle.textContent = "ATTIVA";
   anatomySectionToggle.setAttribute("aria-pressed", "false");
