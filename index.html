@@ -825,12 +825,16 @@ function focusAnatomyMesh(mesh) {
   targetCamera.up.set(0, 1, 0);
   targetCamera.lookAt(center);
   camera.up.set(0, 1, 0);
+  const restoreButton = document.getElementById("anatomy-camera-restore");
+  if (restoreButton) restoreButton.style.display = "inline-block";
   animateCameraTo(targetPosition, targetCamera.quaternion, 850);
 }
 function restoreAnatomyCameraView() {
   if (!anatomySavedCameraView) return;
   const saved = anatomySavedCameraView;
   anatomySavedCameraView = null;
+  const restoreButton = document.getElementById("anatomy-camera-restore");
+  if (restoreButton) restoreButton.style.display = "none";
   camera.up.copy(saved.up);
   animateCameraTo(saved.position, saved.quaternion, 850, () => {
     camera.up.copy(saved.up);
@@ -874,13 +878,13 @@ function renderAnatomyDetail(mesh) {
   focusButton.disabled = seated;
   focusButton.addEventListener("click", () => focusAnatomyMesh(mesh));
   controls.appendChild(focusButton);
-  if (anatomySavedCameraView) {
-    const restoreButton = document.createElement("button");
-    restoreButton.type = "button";
-    restoreButton.textContent = "RIPRISTINA VISTA";
-    restoreButton.addEventListener("click", restoreAnatomyCameraView);
-    controls.appendChild(restoreButton);
-  }
+  const restoreButton = document.createElement("button");
+  restoreButton.id = "anatomy-camera-restore";
+  restoreButton.type = "button";
+  restoreButton.textContent = "RIPRISTINA VISTA";
+  restoreButton.style.display = anatomySavedCameraView ? "inline-block" : "none";
+  restoreButton.addEventListener("click", restoreAnatomyCameraView);
+  controls.appendChild(restoreButton);
   detail.appendChild(controls);
 }
 function anatomyCategory(raw) {
