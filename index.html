@@ -782,7 +782,8 @@ const anatomySystemDefinitions = [
   { key:"digestive", label:"Digerente", test:n => /liver|stomach|spleen|pancreas|gallbladder|intestin|bowel|esophag|colon|rectum/.test(n) },
   { key:"urinary", label:"Urinario", test:n => /kidney|renal|bladder|ureter|urethra/.test(n) },
   { key:"lymphatic", label:"Linfatico", test:n => /lymph|lym|thymus|node/.test(n) },
-  { key:"integumentary", label:"Cute", test:n => /skin|cutaneous|epiderm|dermis/.test(n) }
+  { key:"integumentary", label:"Cute", test:n => /skin|cutaneous|epiderm|dermis/.test(n) },
+  { key:"other", label:"Altre strutture", test:n => true }
 ];
 function anatomySystemFor(mesh) {
   const name = (mesh.name || "").toLowerCase();
