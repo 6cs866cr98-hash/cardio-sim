@@ -637,128 +637,193 @@ if (profile) {
     const t = x / 700 * 4 + elapsed;
     let wave = 0;
 
-    // RITMO SINUSALE: onde P, QRS e T con intervalli in secondi
+    // GENERATORE DI MORFOLOGIE ECG DIDATTICHE
+    const gaussian = (value, center, width, amplitude) =>
+      amplitude * Math.exp(-0.5 * Math.pow((value - center) / width, 2));
+    const bpm = Math.max(1, profile.bpm || vitals.hr || 72);
+    const cycle = 60 / bpm;
+    const phaseAt = (time, period) => ((time % period) + period) % period / period;
+    const normalComplex = (p, options = {}) => {
+      const qrsWidth = options.qrsWidth || 0.012;
+      const rAmp = options.rAmp === undefined ? 1 : options.rAmp;
+      let v = 0;
+      if (options.p !== false) v += gaussian(p, 0.17, 0.027, options.pAmp || 0.12);
+      v += gaussian(p, 0.295, qrsWidth, options.qAmp === undefined ? -0.15 : options.qAmp);
+      v += gaussian(p, 0.320, qrsWidth * 1.15, rAmp);
+      v += gaussian(p, 0.350, qrsWidth * 1.35, options.sAmp === undefined ? -0.25 : options.sAmp);
+      if (options.t !== false) v += gaussian(p, options.tCenter || 0.57, options.tWidth || 0.065, options.tAmp === undefined ? 0.30 : options.tAmp);
+      return v;
+    };
+
+    // Ritmi sinusali e pause
     if (profile.type === "sinus") {
-      const cycle = 60 / profile.bpm;
-      const phase = ((t % cycle) + cycle) % cycle;
-      const gaussian = (center, width, amplitude) =>
-        amplitude * Math.exp(-0.5 * Math.pow((phase - center) / width, 2));
-
-      // Morfologia di riferimento: P, Q, R, S e T.
-      // L'asse verticale usa circa 70 px per 1 mV (10 mm/mV).
-      wave += gaussian(0.16, 0.026, 0.12);   // onda P
-      wave += gaussian(0.295, 0.010, -0.15); // onda Q
-      wave += gaussian(0.320, 0.012, 1.00);  // onda R
-      wave += gaussian(0.348, 0.014, -0.25); // onda S
-      wave += gaussian(0.56, 0.065, 0.30);   // onda T
-
-      // Minima oscillazione della linea di base.
-      wave += 0.006 * Math.sin(2 * Math.PI * t * 0.25);
+      const p = phaseAt(t, cycle);
+      wave = normalComplex(p);
+      wave += 0.004 * Math.sin(2 * Math.PI * t * 0.25);
+    }
+    else if (profile.type === "sinus_arrhythmia") {
+      const variableCycle = cycle * (1 + 0.16 * Math.sin(2 * Math.PI * t / 5));
+      wave = normalComplex(phaseAt(t, variableCycle));
+    }
+    else if (profile.type === "sinus_pause") {
+      const pauseCycle = 0.82;
+      const pauseWindow = ((t % 6) + 6) % 6;
+      if (pauseWindow < 4.1) wave = normalComplex(phaseAt(t, pauseCycle));
+      else wave = 0.003 * Math.sin(t * 2);
     }
 
-    // FIBRILLAZIONE ATRIALE
+    // Aritmie sopraventricolari
     else if (profile.type === "afib") {
-      wave = Math.sin(t * 19) * 0.035;
-      wave += Math.sin(t * 31) * 0.025;
-      const beat = Math.sin(t * 8 + Math.sin(t * 2.3) * 2);
-      wave += Math.pow(Math.max(0, beat), 18) * 0.9;
+      const irregularPhase = phaseAt(t + 0.11 * Math.sin(t * 2.1) + 0.045 * Math.sin(t * 5.3), cycle);
+      wave = 0.035 * Math.sin(t * 17) + 0.022 * Math.sin(t * 29) + normalComplex(irregularPhase, { p: false, tAmp: 0.22 });
     }
-
-    // FLUTTER ATRIALE
     else if (profile.type === "flutter") {
-      wave = Math.sin(t * 35) * 0.16;
-      wave += Math.pow(Math.max(0, Math.sin(t * 7)), 16) * 0.8;
+      const atrial = phaseAt(t * 4.2, cycle);
+      const ventricular = phaseAt(t, cycle);
+      wave = (1 - 4 * Math.abs(atrial - 0.5)) * 0.15;
+      wave += normalComplex(ventricular, { p: false, tAmp: 0.20 });
     }
-
-    // TACHICARDIA ATRIALE
     else if (profile.type === "atrial_tachy") {
-      const phase = (t * 2.2) % 1;
-      wave += 0.12 * Math.exp(-Math.pow((phase - 0.15) / 0.04, 2));
-      wave += 0.9 * Math.exp(-Math.pow((phase - 0.42) / 0.025, 2));
-      wave += 0.25 * Math.exp(-Math.pow((phase - 0.68) / 0.09, 2));
+      const p = phaseAt(t, cycle);
+      wave = normalComplex(p, { pAmp: 0.18 });
     }
-
-    // TACHICARDIE SOPRAVENTRICOLARI
-    else if (
-      profile.type === "svt" ||
-      profile.type === "avnrt" ||
-      profile.type === "avrt"
-    ) {
-      const phase = (t * 2.8) % 1;
-      wave += Math.exp(-Math.pow((phase - 0.42) / 0.025, 2));
-      wave -= 0.2 * Math.exp(-Math.pow((phase - 0.46) / 0.03, 2));
+    else if (profile.type === "svt" || profile.type === "avnrt" || profile.type === "avrt") {
+      const p = phaseAt(t, cycle);
+      wave = normalComplex(p, { p: false, tCenter: 0.60, tAmp: 0.22 });
+      if (profile.type === "avnrt") wave += gaussian(p, 0.36, 0.018, -0.10);
+      if (profile.type === "avrt") wave += gaussian(p, 0.25, 0.012, 0.08);
     }
-
-    // RITMO GIUNZIONALE
     else if (profile.type === "junctional") {
-      const phase = (t * 1.2) % 1;
-      wave += Math.exp(-Math.pow((phase - 0.45) / 0.025, 2));
-      wave += 0.25 * Math.exp(-Math.pow((phase - 0.68) / 0.08, 2));
+      const p = phaseAt(t, cycle);
+      wave = normalComplex(p, { p: false, tAmp: 0.25 });
+      wave += gaussian(p, 0.275, 0.018, -0.10);
     }
-
-    // EXTRASISTOLI ATRIALI
     else if (profile.type === "pac") {
-      const phase = (t * 1.3) % 1;
-      wave += 0.15 * Math.exp(-Math.pow((phase - 0.15) / 0.04, 2));
-      wave += Math.exp(-Math.pow((phase - 0.38) / 0.025, 2));
-      wave += 0.25 * Math.exp(-Math.pow((phase - 0.65) / 0.08, 2));
+      const p = phaseAt(t, cycle);
+      const premature = phaseAt(t + 0.20 * Math.exp(-Math.pow(Math.sin(t * 0.9), 8)), cycle);
+      wave = normalComplex(p);
+      wave += gaussian(premature, 0.17, 0.027, 0.11);
     }
 
-    // EXTRASISTOLI VENTRICOLARI
-    else if (profile.type === "pvc") {
-      const phase = (t * 1.1) % 1;
-      wave += 0.9 * Math.exp(-Math.pow((phase - 0.25) / 0.055, 2));
-      wave -= 0.25 * Math.exp(-Math.pow((phase - 0.36) / 0.06, 2));
+    // Ectopie ventricolare: battiti prematuri a QRS largo
+    else if (profile.type === "pvc" || profile.type === "bigeminy" || profile.type === "trigeminy") {
+      const base = cycle;
+      const beatNumber = Math.floor(t / base);
+      const p = phaseAt(t, base);
+      const ectopic = profile.type === "pvc" ? (beatNumber % 4 === 2) :
+        profile.type === "bigeminy" ? (beatNumber % 2 === 1) : (beatNumber % 3 === 2);
+      if (ectopic) {
+        wave = gaussian(p, 0.28, 0.055, -0.35) + gaussian(p, 0.36, 0.075, 0.85) +
+          gaussian(p, 0.48, 0.060, -0.48) + gaussian(p, 0.72, 0.09, -0.12);
+      } else {
+        wave = normalComplex(p);
+      }
     }
 
-    // BIGEMINISMO VENTRICOLARE
-    else if (profile.type === "bigeminy") {
-      const phase = (t * 1.2) % 1;
-      wave += 0.85 * Math.exp(-Math.pow((phase - 0.2) / 0.035, 2));
-      wave += 0.65 * Math.exp(-Math.pow((phase - 0.7) / 0.065, 2));
+    // Ritmi ventricolari
+    else if (profile.type === "vt" || profile.type === "pulseless_vt") {
+      const p = phaseAt(t, cycle);
+      wave = gaussian(p, 0.30, 0.075, -0.28) + gaussian(p, 0.40, 0.085, 0.95) +
+        gaussian(p, 0.54, 0.070, -0.38);
     }
-
-    // TRIGEMINISMO VENTRICOLARE
-    else if (profile.type === "trigeminy") {
-      const phase = (t * 1.2) % 1;
-      wave += 0.8 * Math.exp(-Math.pow((phase - 0.18) / 0.035, 2));
-      wave += 0.8 * Math.exp(-Math.pow((phase - 0.48) / 0.035, 2));
-      wave += 0.6 * Math.exp(-Math.pow((phase - 0.78) / 0.065, 2));
+    else if (profile.type === "polymorphic_vt" || profile.type === "torsades") {
+      const envelope = 0.18 + 0.82 * Math.abs(Math.sin(t * (profile.type === "torsades" ? 1.8 : 1.35)));
+      const phaseMod = t * 27 + Math.sin(t * 2.4) * 2.8;
+      wave = Math.sin(phaseMod) * envelope * 0.78 + Math.sin(phaseMod * 1.7) * envelope * 0.12;
     }
-
-    // TACHICARDIA VENTRICOLARE MONOMORFA
-    else if (profile.type === "vt") {
-      const phase = (t * 2.7) % 1;
-      wave += 1.0 * Math.exp(-Math.pow((phase - 0.4) / 0.075, 2));
-      wave -= 0.25 * Math.exp(-Math.pow((phase - 0.53) / 0.07, 2));
-    }
-
-    // TACHICARDIA VENTRICOLARE POLIMORFA
-    else if (profile.type === "polymorphic_vt") {
-      const envelope = 0.5 + 0.5 * Math.sin(t * 2);
-      wave = Math.sin(t * 22 + Math.sin(t * 3) * 2) * envelope * 0.85;
-    }
-
-    // TORSADES DE POINTES
-    else if (profile.type === "torsades") {
-      const envelope = 0.15 + 0.85 * Math.abs(Math.sin(t * 2.1));
-      wave = Math.sin(t * 25 + Math.sin(t * 2.5) * 3) * envelope;
-    }
-
-    // FIBRILLAZIONE VENTRICOLARE
     else if (profile.type === "vf") {
-      wave =
-        Math.sin(t * 32) * 0.35 +
-        Math.sin(t * 47) * 0.25 +
-        Math.sin(t * 61) * 0.18 +
-        Math.sin(t * 73) * 0.12;
+      wave = Math.sin(t * 31) * 0.30 + Math.sin(t * 46 + 0.7) * 0.22 +
+        Math.sin(t * 59 + 1.4) * 0.16 + Math.sin(t * 73) * 0.09;
+    }
+    else if (profile.type === "idioventricular") {
+      const p = phaseAt(t, cycle);
+      wave = gaussian(p, 0.31, 0.075, -0.25) + gaussian(p, 0.42, 0.085, 0.82) +
+        gaussian(p, 0.55, 0.075, -0.30) + gaussian(p, 0.76, 0.09, 0.12);
     }
 
-    // RITMO IDIOVENTRICOLARE
-    else if (profile.type === "idioventricular") {
-      const phase = (t * 0.65) % 1;
-      wave += 0.9 * Math.exp(-Math.pow((phase - 0.35) / 0.08, 2));
-      wave -= 0.2 * Math.exp(-Math.pow((phase - 0.5) / 0.07, 2));
+    // Blocchi AV: attività atriale e ventricolare mostrate separatamente
+    else if (profile.type === "av1" || profile.type === "mobitz1" || profile.type === "mobitz2" || profile.type === "av3") {
+      const atrialPhase = phaseAt(t, 0.80);
+      wave += gaussian(atrialPhase, 0.17, 0.027, 0.12);
+      const atrialBeat = Math.floor(t / 0.80);
+      let conducted = true;
+      let prShift = 0.12;
+      if (profile.type === "mobitz1") {
+        const step = ((atrialBeat % 4) + 4) % 4;
+        conducted = step !== 3;
+        prShift = 0.12 + step * 0.035;
+      } else if (profile.type === "mobitz2") {
+        conducted = atrialBeat % 3 !== 2;
+      } else if (profile.type === "av3") {
+        conducted = false;
+      } else {
+        prShift = 0.22;
+      }
+      if (conducted && profile.type !== "av3") {
+        const qrsPhase = phaseAt(t - prShift, 0.80);
+        wave += normalComplex(qrsPhase, { p: false });
+      } else if (profile.type === "av3") {
+        const qrsPhase = phaseAt(t, 1.65);
+        wave += normalComplex(qrsPhase, { p: false, qrsWidth: 0.022 });
+      }
+    }
+
+    // Blocchi di branca e fascicolari: QRS allargato / asse illustrativo
+    else if (profile.type === "rbbb" || profile.type === "lbbb" ||
+             profile.type === "l fascicular" || profile.type === "lp fascicular") {
+      const p = phaseAt(t, cycle);
+      if (profile.type === "rbbb") {
+        wave = gaussian(p, 0.17, 0.027, 0.12) + gaussian(p, 0.295, 0.022, -0.20) +
+          gaussian(p, 0.34, 0.027, 0.72) + gaussian(p, 0.40, 0.018, -0.28) +
+          gaussian(p, 0.47, 0.020, 0.48) + gaussian(p, 0.66, 0.07, -0.20);
+      } else if (profile.type === "lbbb") {
+        wave = gaussian(p, 0.17, 0.027, 0.12) + gaussian(p, 0.31, 0.045, -0.12) +
+          gaussian(p, 0.39, 0.055, 0.82) + gaussian(p, 0.49, 0.045, -0.18) +
+          gaussian(p, 0.68, 0.08, -0.24);
+      } else {
+        wave = normalComplex(p, { qrsWidth: 0.018, rAmp: profile.type === "l fascicular" ? 0.85 : 0.65,
+          sAmp: profile.type === "lp fascicular" ? -0.42 : -0.12 });
+      }
+    }
+
+    // Alterazioni ST-T e intervalli: rappresentazioni schematiche
+    else if (profile.type === "st_elevation" || profile.type === "st_depression" ||
+             profile.type === "inverted_t" || profile.type === "peaked_t" ||
+             profile.type === "pathological_q" || profile.type === "long_qt" ||
+             profile.type === "short_qt" || profile.type === "brugada" || profile.type === "wpw") {
+      const p = phaseAt(t, cycle);
+      if (profile.type === "st_elevation") {
+        wave = normalComplex(p) + (p > 0.37 && p < 0.53 ? 0.22 : 0);
+      } else if (profile.type === "st_depression") {
+        wave = normalComplex(p) - (p > 0.38 && p < 0.54 ? 0.14 : 0);
+      } else if (profile.type === "inverted_t") {
+        wave = normalComplex(p, { tAmp: -0.28 });
+      } else if (profile.type === "peaked_t") {
+        wave = normalComplex(p, { tCenter: 0.57, tWidth: 0.035, tAmp: 0.48 });
+      } else if (profile.type === "pathological_q") {
+        wave = normalComplex(p, { qAmp: -0.42, qrsWidth: 0.016 });
+      } else if (profile.type === "long_qt") {
+        wave = normalComplex(p, { tCenter: 0.70, tWidth: 0.095 });
+      } else if (profile.type === "short_qt") {
+        wave = normalComplex(p, { tCenter: 0.49, tWidth: 0.035 });
+      } else if (profile.type === "brugada") {
+        wave = gaussian(p, 0.17, 0.027, 0.12) + gaussian(p, 0.295, 0.012, -0.15) +
+          gaussian(p, 0.32, 0.018, 0.92) + gaussian(p, 0.39, 0.035, 0.25) +
+          gaussian(p, 0.48, 0.055, -0.10);
+      } else {
+        wave = gaussian(p, 0.16, 0.025, 0.12) + gaussian(p, 0.265, 0.025, 0.30) +
+          gaussian(p, 0.33, 0.012, -0.12) + gaussian(p, 0.36, 0.014, 0.95) +
+          gaussian(p, 0.40, 0.018, -0.22) + gaussian(p, 0.61, 0.065, 0.28);
+      }
+    }
+
+    // Asistolia e attività elettrica senza polso
+    else if (profile.type === "flat") {
+      wave = 0;
+    }
+    else if (profile.type === "pea") {
+      const p = phaseAt(t, 0.75);
+      wave = normalComplex(p);
     }
 
     const y = 340 - wave * 70;
