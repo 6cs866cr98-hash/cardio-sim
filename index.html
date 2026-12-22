@@ -526,12 +526,62 @@ console.log("ECG LIBRARY caricata:", Object.keys(ecgProfiles).length, "ritmi");
 // MOTORE GRAFICO ECG ANIMATO
 let ecgStartTime = performance.now();
 
+// PARAMETRI DIDATTICI ASSOCIATI AL RITMO SELEZIONATO.
+// Sono valori illustrativi della simulazione, non dati clinici reali.
+const simulatedVitals = {
+  sinus_arrhythmia: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  sinus_pause: { hr: 0, bp: "--/--", spo2: "--", pulse: false },
+  afib: { hr: 118, bp: "105/70", spo2: "95%", pulse: true },
+  flutter: { hr: 150, bp: "100/65", spo2: "95%", pulse: true },
+  atrial_tachy: { hr: 150, bp: "105/70", spo2: "96%", pulse: true },
+  svt: { hr: 180, bp: "90/60", spo2: "94%", pulse: true },
+  avnrt: { hr: 180, bp: "90/60", spo2: "94%", pulse: true },
+  avrt: { hr: 180, bp: "90/60", spo2: "94%", pulse: true },
+  junctional: { hr: 50, bp: "110/70", spo2: "97%", pulse: true },
+  pac: { hr: 78, bp: "120/80", spo2: "98%", pulse: true },
+  pvc: { hr: 75, bp: "118/78", spo2: "97%", pulse: true },
+  bigeminy: { hr: 80, bp: "110/70", spo2: "96%", pulse: true },
+  trigeminy: { hr: 78, bp: "115/75", spo2: "97%", pulse: true },
+  vt: { hr: 180, bp: "85/55", spo2: "92%", pulse: true },
+  polymorphic_vt: { hr: 220, bp: "70/40", spo2: "88%", pulse: true },
+  torsades: { hr: 220, bp: "70/40", spo2: "88%", pulse: true },
+  vf: { hr: 0, bp: "--/--", spo2: "--", pulse: false },
+  idioventricular: { hr: 35, bp: "90/60", spo2: "94%", pulse: true },
+  av1: { hr: 72, bp: "120/80", spo2: "98%", pulse: true },
+  mobitz1: { hr: 60, bp: "115/75", spo2: "97%", pulse: true },
+  mobitz2: { hr: 50, bp: "105/70", spo2: "96%", pulse: true },
+  av3: { hr: 35, bp: "90/60", spo2: "94%", pulse: true },
+  rbbb: { hr: 72, bp: "120/80", spo2: "98%", pulse: true },
+  lbbb: { hr: 72, bp: "120/80", spo2: "98%", pulse: true },
+  "l fascicular": { hr: 72, bp: "120/80", spo2: "98%", pulse: true },
+  "lp fascicular": { hr: 72, bp: "120/80", spo2: "98%", pulse: true },
+  st_elevation: { hr: 85, bp: "105/70", spo2: "95%", pulse: true },
+  st_depression: { hr: 95, bp: "110/70", spo2: "96%", pulse: true },
+  inverted_t: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  peaked_t: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  pathological_q: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  long_qt: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  short_qt: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  brugada: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  wpw: { hr: 75, bp: "120/80", spo2: "98%", pulse: true },
+  flat: { hr: 0, bp: "--/--", spo2: "--", pulse: false },
+  pea: { hr: 80, bp: "--/--", spo2: "--", pulse: false },
+  pulseless_vt: { hr: 180, bp: "--/--", spo2: "--", pulse: false }
+};
+
 function drawECG() {
   const now = performance.now();
   const elapsed = (now - ecgStartTime) / 1000;
 
   const rhythm = window.selectedECG || "Ritmo sinusale normale";
   const profile = ecgProfiles[rhythm];
+  const fallbackVitals = { hr: 72, bp: "120/80", spo2: "98%", pulse: true };
+  const vitals = profile
+    ? (simulatedVitals[profile.type] || fallbackVitals)
+    : fallbackVitals;
+  const displayedHR = profile && profile.bpm !== null
+    ? profile.bpm
+    : vitals.hr;
 
   ctx.fillStyle = "#071016";
   ctx.fillRect(0, 0, 1024, 600);
@@ -540,7 +590,7 @@ function drawECG() {
   ctx.strokeStyle = "#18302e";
   ctx.lineWidth = 1;
 
-  for (let x = 0; x < 1024; x += 20) {
+  for (let x = 0; x < 700; x += 20) {
     ctx.beginPath();
     ctx.moveTo(x, 100);
     ctx.lineTo(x, 570);
@@ -569,8 +619,8 @@ if (profile) {
   ctx.lineWidth = 3;
   ctx.beginPath();
 
-  for (let x = 0; x < 1024; x++) {
-    const t = x / 1024 * 4 + elapsed;
+  for (let x = 0; x < 700; x++) {
+    const t = x / 700 * 4 + elapsed;
     let wave = 0;
 
     // RITMI SINUSALI
@@ -708,13 +758,46 @@ if (profile) {
   ctx.fillText("TRACCIATO IN SVILUPPO", 30, 340);
 }
 
-  // PARAMETRI
-  ctx.fillStyle = "#00d9ff";
-  ctx.font = "bold 34px Arial";
-  ctx.fillText("SpO2 98%", 30, 490);
+  // MONITOR MULTIPARAMETRICO: FC, PRESSIONE E SATURAZIONE
+  ctx.fillStyle = "#0b1b20";
+  ctx.fillRect(720, 100, 290, 470);
+  ctx.strokeStyle = "#31535a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(720, 100, 290, 470);
 
-  ctx.fillStyle = "#ffffff";
-  ctx.fillText("BP 120/80", 30, 545);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#a9c5cc";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("PARAMETRI", 745, 140);
+
+  ctx.fillStyle = "#00ff88";
+  ctx.font = "bold 24px Arial";
+  ctx.fillText("FC", 745, 190);
+  ctx.font = "bold 58px Arial";
+  ctx.fillText(String(displayedHR), 745, 250);
+  ctx.font = "20px Arial";
+  ctx.fillText("bpm", 865, 248);
+
+  ctx.fillStyle = "#ffcc44";
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("PA", 745, 315);
+  ctx.font = "bold 38px Arial";
+  ctx.fillText(vitals.bp, 745, 360);
+  ctx.font = "bold 22px Arial";
+  ctx.fillText("SpO2", 745, 425);
+
+  ctx.fillStyle = "#45cfff";
+  ctx.font = "bold 48px Arial";
+  ctx.fillText(vitals.spo2, 745, 480);
+
+  ctx.fillStyle = vitals.pulse ? "#00ff88" : "#ff6666";
+  ctx.font = "bold 17px Arial";
+  ctx.fillText(vitals.pulse ? "POLSO PRESENTE*" : "POLSO ASSENTE", 745, 530);
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#8da6ad";
+  ctx.font = "14px Arial";
+  ctx.fillText("*Dato simulato", 745, 553);
 
   texture.needsUpdate = true;
 
