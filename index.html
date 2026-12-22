@@ -1081,10 +1081,15 @@ if (profile) {
   };
   const qrsAxis = estimateQrsAxis();
   displayedQrsAxis = qrsAxis;
+  const qrsAxisClass = qrsAxis === null ? "NON VALUTABILE" :
+    qrsAxis >= -30 && qrsAxis <= 90 ? "ASSE NORMALE" :
+    qrsAxis < -30 && qrsAxis >= -90 ? "DEVIAZIONE SINISTRA" :
+    qrsAxis > 90 && qrsAxis <= 180 ? "DEVIAZIONE DESTRA" :
+    "ASSE ESTREMO";
   ctx.fillStyle = "#43e6ce";
   ctx.font = "bold 13px Arial";
   ctx.fillText(qrsAxis === null ? "ASSE QRS: N/D" :
-    `ASSE QRS: ${qrsAxis > 0 ? "+" : ""}${qrsAxis}°`, 520, 62);
+    `ASSE QRS: ${qrsAxis > 0 ? "+" : ""}${qrsAxis}° · ${qrsAxisClass}`, 430, 62);
 
   const leadLayout = [
     { name: "I",  kind: "limb" },
@@ -1206,26 +1211,26 @@ if (profile) {
   ctx.font = "bold 38px Arial";
   ctx.fillText(vitals.bp, 745, 360);
   ctx.font = "bold 22px Arial";
-  ctx.fillText("SpO2", 745, 425);
+  ctx.fillText("SpO2", 745, 400);
 
   ctx.fillStyle = "#45cfff";
   ctx.font = "bold 48px Arial";
-  ctx.fillText(vitals.spo2, 745, 480);
+  ctx.fillText(vitals.spo2, 745, 455);
 
   ctx.fillStyle = vitals.pulse ? "#00ff88" : "#ff6666";
   ctx.font = "bold 17px Arial";
-  ctx.fillText(vitals.pulse ? "POLSO PRESENTE*" : "POLSO ASSENTE", 745, 530);
+  ctx.fillText(vitals.pulse ? "POLSO PRESENTE*" : "POLSO ASSENTE", 745, 495);
 
   ctx.textAlign = "left";
   ctx.fillStyle = "#8da6ad";
   ctx.font = "14px Arial";
-  ctx.fillText("*Dato simulato", 745, 553);
+  ctx.fillText("*Dato simulato", 745, 515);
   ctx.fillStyle = "#43e6ce";
-  ctx.font = "bold 18px Arial";
-  ctx.fillText("ASSE QRS", 745, 585);
-  ctx.font = "bold 24px Arial";
+  ctx.font = "bold 16px Arial";
+  ctx.fillText("ASSE QRS", 745, 545);
+  ctx.font = "bold 20px Arial";
   ctx.fillText(displayedQrsAxis === null ? "N/D" :
-    `${displayedQrsAxis > 0 ? "+" : ""}${displayedQrsAxis}°`, 870, 585);
+    `${displayedQrsAxis > 0 ? "+" : ""}${displayedQrsAxis}° · ${qrsAxisClass}`, 745, 566);
 
   texture.needsUpdate = true;
 
