@@ -870,11 +870,10 @@ if (profile) {
     return wave;
   }
 
-  // Asse frontale didattico: le sei derivazioni degli arti sono proiezioni
-  // dello stesso vettore e rispettano Einthoven e Goldberger.
-  // L'asse medio è provvisoriamente fissato a +60°: in seguito sarà
-  // reso dipendente dalla morfologia di P, QRS e T.
-  const frontalAxis = 60 * Math.PI / 180;
+  // Asse frontale di riferimento del QRS: +35° evita che aVL (-30°)
+  // sia perpendicolare al vettore e quindi quasi isoelettrica in ogni ritmo.
+  // Le derivazioni restano proiezioni coerenti dello stesso vettore.
+  const frontalAxis = 35 * Math.PI / 180;
   const limbLeadAngles = {
     I: 0,
     II: 60,
@@ -909,7 +908,7 @@ if (profile) {
       const baseline = rawWave - pWave - qrsWave - tWave;
       return limbLeadValue(baseline, name) +
         project(pWave, 60) +
-        project(qrsWave, 60) +
+        project(qrsWave, 35) +
         project(tWave, 45);
     }
 
@@ -1058,6 +1057,32 @@ if (profile) {
     if (tChange) wave += tChange * gaussian(p, 0.57, 0.065, 1);
     return wave;
   };
+
+  // Stima didattica dell'asse QRS dal bilancio del QRS nelle derivazioni I e aVF.
+  // Si integra la sola finestra QRS e si ricava l'angolo con atan2(aVF, I).
+  const estimateQrsAxis = () => {
+    if (["vf", "torsades", "flat"].includes(profile.type)) return null;
+    let leadI = 0;
+    let leadAVF = 0;
+    const samples = 100;
+    for (let i = 0; i < samples; i++) {
+      const phase = 0.25 + (0.30 * i) / (samples - 1);
+      const time = phase * cycle;
+      const raw = sampleECG(time);
+      leadI += limbLeadECGValue(raw, time, "I");
+      leadAVF += limbLeadECGValue(raw, time, "aVF");
+    }
+    if (Math.hypot(leadI, leadAVF) < 0.01) return null;
+    let degrees = Math.atan2(leadAVF, leadI) * 180 / Math.PI;
+    if (degrees > 180) degrees -= 360;
+    if (degrees <= -180) degrees += 360;
+    return Math.round(degrees);
+  };
+  const qrsAxis = estimateQrsAxis();
+  ctx.fillStyle = "#43e6ce";
+  ctx.font = "bold 13px Arial";
+  ctx.fillText(qrsAxis === null ? "ASSE QRS: N/D" :
+    `ASSE QRS: ${qrsAxis > 0 ? "+" : ""}${qrsAxis}°`, 520, 62);
 
   const leadLayout = [
     { name: "I",  kind: "limb" },
