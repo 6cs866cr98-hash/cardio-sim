@@ -391,7 +391,7 @@ button:hover { background: #0aa99a; }
 }
 #anatomy-launcher:hover { background:#12313a; border-color:#71e2ce; }
 #anatomy-panel {
-  position:fixed; right:22px; top:90px; bottom:82px; width:min(340px,calc(100vw - 32px));
+  position:fixed; right:22px; top:68px; bottom:22px; width:min(340px,calc(100vw - 32px));
   z-index:31; display:none; flex-direction:column; pointer-events:auto;
   color:#e8f4f3; background:rgba(5,17,25,.96); border:1px solid #71e2ce66;
   border-radius:12px; box-shadow:0 18px 55px #0009; overflow:hidden;
@@ -417,14 +417,14 @@ button:hover { background: #0aa99a; }
 #anatomy-list { overflow:auto; padding:0 10px 12px; }
 .anatomy-item { display:block; width:100%; text-align:left; margin:3px 0; padding:9px 10px; border:1px solid transparent; border-radius:6px; color:#d8e8e8; background:#10232b; cursor:pointer; font-size:12px; }
 .anatomy-item:hover,.anatomy-item.active { border-color:#71e2ce88; background:#16343b; }
-#anatomy-detail { margin:0 12px 12px; padding:11px; border:1px solid #71e2ce44; border-radius:7px; color:#bcd1d2; font-size:11px; line-height:1.5; max-height:38%; overflow:auto; flex:0 0 auto; }
+#anatomy-detail { margin:0 12px 12px; padding:11px; border:1px solid #71e2ce44; border-radius:7px; color:#bcd1d2; font-size:11px; line-height:1.5; max-height:none; min-height:120px; overflow-y:auto; overscroll-behavior:contain; flex:0 1 42%; }
 #anatomy-detail b { display:block; color:#71e2ce; font-size:13px; margin-bottom:4px; }
 #anatomy-detail .anatomy-info-label { display:block; margin-top:8px; color:#71e2ce; font-size:9px; font-weight:700; letter-spacing:1px; }
 #anatomy-detail .anatomy-info-text { margin-top:2px; color:#c4d6d8; }
 .anatomy-view-controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:11px; }
 .anatomy-view-controls button { padding:8px 9px; border:1px solid #71e2ce77; border-radius:5px; color:#dffbf5; background:#102a32; cursor:pointer; font:600 9px Arial,sans-serif; letter-spacing:.6px; }
 .anatomy-view-controls button:hover { background:#19434a; border-color:#71e2ce; }
-#anatomy-list { flex:1 1 auto; min-height:70px; }
+#anatomy-list { flex:1 1 20%; min-height:45px; overflow-y:auto; overscroll-behavior:contain; }
 #anatomy-close { position:absolute; right:12px; top:11px; border:0; color:#dffbf5; background:transparent; font-size:20px; cursor:pointer; }
 #anatomy-restore { margin-top:10px; padding:8px 10px; border:1px solid #71e2ce77; border-radius:6px; color:#dffbf5; background:#102a32; cursor:pointer; font:600 10px Arial,sans-serif; letter-spacing:1px; }
 #anatomy-restore:hover { background:#19434a; border-color:#71e2ce; }
