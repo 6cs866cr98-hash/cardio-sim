@@ -1151,7 +1151,10 @@ if (profile) {
     ctx.strokeStyle = "#00ff88";
     ctx.lineWidth = 1.8;
     ctx.beginPath();
-    for (let px = 0; px < cellWidth; px++) {
+    // Sovracampionamento a 4 punti per pixel: i QRS stretti non vengono
+    // persi o deformati quando cadono tra due colonne del canvas.
+    for (let sample = 0; sample < cellWidth * 4; sample++) {
+      const px = sample / 4;
       const t = traceElapsed + px / 70;
       const rawWave = sampleECG(t);
       const baseWave = lead.kind === "limb"
@@ -1159,7 +1162,7 @@ if (profile) {
         : precordialLeadValue(rawWave, t, lead);
       const wave = territoryPatternValue(baseWave, t, lead.name);
       const y = baseline - wave * leadAmplitude;
-      if (px === 0) ctx.moveTo(left + px, y);
+      if (sample === 0) ctx.moveTo(left + px, y);
       else ctx.lineTo(left + px, y);
     }
     ctx.stroke();
@@ -1174,13 +1177,15 @@ if (profile) {
   ctx.strokeStyle = "#00ff88";
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  for (let px = 0; px < gridRight; px++) {
+  // Stesso sovracampionamento per la striscia lunga in DII.
+  for (let sample = 0; sample < gridRight * 4; sample++) {
+    const px = sample / 4;
     const t = traceElapsed + px / 70;
     const wave = territoryPatternValue(
       limbLeadECGValue(sampleECG(t), t, "II"), t, "II"
     );
     const y = rhythmBaseline - wave * leadAmplitude;
-    if (px === 0) ctx.moveTo(px, y);
+    if (sample === 0) ctx.moveTo(px, y);
     else ctx.lineTo(px, y);
   }
   ctx.stroke();
