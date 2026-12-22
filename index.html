@@ -313,6 +313,38 @@ button:hover { background: #0aa99a; }
   .main-menu-buttons { width: 100%; }
 }
 
+
+/* CINEMATIC STANDBY HUD */
+.cinematic-status {
+  position: absolute;
+  top: 5px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: rgba(190,214,220,.72);
+  font-size: 9px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.cinematic-status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #71e2ce;
+  box-shadow: 0 0 10px #71e2ce, 0 0 22px rgba(113,226,206,.65);
+  animation: standbyPulse 2.2s ease-in-out infinite;
+}
+.cinematic-status b {
+  color: #71e2ce;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+@keyframes standbyPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+@media (max-width: 620px) {
+  .cinematic-status { position: relative; top: auto; right: auto; margin-bottom: 28px; }
+}
+
 </style>
 </head>
 
@@ -340,6 +372,7 @@ button:hover { background: #0aa99a; }
 
 <div id="start">
   <div class="start-shell">
+    <div class="cinematic-status"><span></span> OPERATING THEATRE <b>STANDBY</b></div>
     <div class="start-kicker">MEDICAL SURGERY SIMULATOR</div>
     <h2>CARDIO-SIM</h2>
     <section id="main-menu" class="menu-view">
@@ -1979,6 +2012,22 @@ if(keys["KeyD"] && canMove(right))
     camera.position.x=Math.max(-7,Math.min(7,camera.position.x));
     camera.position.z=Math.max(-8,Math.min(8,camera.position.z));
     camera.position.y=2.8;
+  }
+
+  // INQUADRATURA CINEMATOGRAFICA IN ATTESA
+  const menuVisible = document.getElementById("start").style.display !== "none";
+  if (menuVisible && !locked && !seated && !cameraTransition) {
+    const menuTime = frameNow * 0.00022;
+    camera.position.set(
+      Math.sin(menuTime) * 0.24,
+      2.8 + Math.sin(menuTime * 0.7) * 0.035,
+      5 + Math.cos(menuTime) * 0.08
+    );
+    camera.lookAt(
+      Math.sin(menuTime * 0.8) * 0.12,
+      1.3 + Math.sin(menuTime * 0.6) * 0.025,
+      0
+    );
   }
 
   renderer.render(scene,camera);
