@@ -970,7 +970,7 @@ const anatomySectionToggle = document.getElementById("anatomy-section-toggle");
 const anatomySectionValue = document.getElementById("anatomy-section-value");
 const anatomySectionInvert = document.getElementById("anatomy-section-invert");
 const anatomySectionReset = document.getElementById("anatomy-section-reset");
-const anatomySectionAxisVector = { x: new THREE.Vector3(1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,1) };
+const anatomySectionAxisVector = { x: new THREE.Vector3(-1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,1) };
 anatomySectionBounds = new THREE.Box3().setFromObject(patient);
 function updateAnatomySectionPlane() {
   const axis = anatomySectionAxis.value;
@@ -978,7 +978,7 @@ function updateAnatomySectionPlane() {
   const max = anatomySectionBounds.max[axis];
   const t = Number(anatomySectionSlider.value) / 1000;
   // La sezione trasversale scorre dall'alto verso il basso.
-  const coordinate = axis === "y" ? max - (max - min) * t : min + (max - min) * t;
+  const coordinate = (axis === "x" || axis === "y") ? max - (max - min) * t : min + (max - min) * t;
   const normal = anatomySectionAxisVector[axis].clone();
   if (anatomySectionInverted) normal.negate();
   anatomySectionPlane.normal.copy(normal);
@@ -2370,14 +2370,25 @@ document.addEventListener("mousemove", (e) => {
   camera.rotation.set(pitch, yaw, 0);
 });
 
-// In modalità seduta o durante l'inquadratura, trascina con il tasto sinistro.
+// ROTAZIONE VISUALE: drag sul canvas in modalità seduta o durante il focus anatomico.
 let seatedLookDragging = false;
 let seatedLastX = 0;
 let seatedLastY = 0;
 let seatedDragPitch = 0;
 renderer.domElement.style.cursor = "default";
+renderer.domElement.style.touchAction = "none";
 
-document.addEventListener("mousemove", event => {
+renderer.domElement.addEventListener("pointerdown", event => {
+  if ((!seated && !anatomyOrbitTarget) || event.button !== 0) return;
+  seatedLookDragging = true;
+  seatedLastX = event.clientX;
+  seatedLastY = event.clientY;
+  renderer.domElement.style.cursor = "grabbing";
+  renderer.domElement.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+
+window.addEventListener("pointermove", event => {
   if (!seatedLookDragging) return;
   const dx = event.clientX - seatedLastX;
   const dy = event.clientY - seatedLastY;
@@ -2404,24 +2415,16 @@ document.addEventListener("mousemove", event => {
   }
 });
 
-document.addEventListener("mousedown", event => {
-  if ((!seated && !anatomyOrbitTarget) || event.button !== 0) return;
-  const target = event.target;
-  if (target && target.closest && target.closest("#anatomy-panel button, #anatomy-panel input, #anatomy-panel select, #anatomy-panel textarea, #anatomy-launcher")) return;
-  seatedLookDragging = true;
-  seatedLastX = event.clientX;
-  seatedLastY = event.clientY;
-  renderer.domElement.style.cursor = "grabbing";
-  event.preventDefault();
+window.addEventListener("pointerup", () => {
+  seatedLookDragging = false;
+  renderer.domElement.style.cursor = seated ? "grab" : "default";
 });
-
-document.addEventListener("mouseup", event => {
-  if (event.button !== 0) return;
+window.addEventListener("pointercancel", () => {
   seatedLookDragging = false;
   renderer.domElement.style.cursor = seated ? "grab" : "default";
 });
 
-// MODALITÀ SEDUTA - PRESSIONE E PER 0.5 SECONDI
+MODALITÀ SEDUTA - PRESSIONE E PER 0.5 SECONDI
 
 
 function enterSeat() {
