@@ -629,10 +629,6 @@ if (profile) {
   ctx.font = "bold 13px Arial";
   ctx.fillText(rhythm.toUpperCase(), 20, 83);
 
-  ctx.strokeStyle = "#00ff88";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-
   // Generatore condiviso: ogni derivazione usa la stessa attività cardiaca
   // con una proiezione didattica diversa (ampiezza e polarità).
   const gaussian = (value, center, width, amplitude) =>
@@ -654,23 +650,7 @@ if (profile) {
 
   function sampleECG(t) {
     let wave = 0;
-    // GENERATORE DI MORFOLOGIE ECG DIDATTICHE
-    const gaussian = (value, center, width, amplitude) =>
-      amplitude * Math.exp(-0.5 * Math.pow((value - center) / width, 2));
-    const bpm = Math.max(1, profile.bpm || vitals.hr || 72);
-    const cycle = 60 / bpm;
-    const phaseAt = (time, period) => ((time % period) + period) % period / period;
-    const normalComplex = (p, options = {}) => {
-      const qrsWidth = options.qrsWidth || 0.012;
-      const rAmp = options.rAmp === undefined ? 1 : options.rAmp;
-      let v = 0;
-      if (options.p !== false) v += gaussian(p, 0.17, 0.027, options.pAmp || 0.12);
-      v += gaussian(p, 0.295, qrsWidth, options.qAmp === undefined ? -0.15 : options.qAmp);
-      v += gaussian(p, 0.320, qrsWidth * 1.15, rAmp);
-      v += gaussian(p, 0.350, qrsWidth * 1.35, options.sAmp === undefined ? -0.25 : options.sAmp);
-      if (options.t !== false) v += gaussian(p, options.tCenter || 0.57, options.tWidth || 0.065, options.tAmp === undefined ? 0.30 : options.tAmp);
-      return v;
-    };
+
 
     // Ritmi sinusali e pause
     if (profile.type === "sinus") {
