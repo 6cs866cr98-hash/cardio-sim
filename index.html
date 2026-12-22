@@ -1189,7 +1189,7 @@ if (profile) {
     for (let sample = 0; sample < cellWidth; sample++) {
       const px = sample;
       const t = traceElapsed + px / 70;
-      const rawWave = rawWaveCache[sample + Math.floor(left)];
+      const rawWave = rawWaveCache[sample];
       const baseWave = lead.kind === "limb"
         ? limbLeadECGValue(rawWave, t, lead.name)
         : precordialLeadValue(rawWave, t, lead);
