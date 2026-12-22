@@ -970,7 +970,7 @@ const anatomySectionToggle = document.getElementById("anatomy-section-toggle");
 const anatomySectionValue = document.getElementById("anatomy-section-value");
 const anatomySectionInvert = document.getElementById("anatomy-section-invert");
 const anatomySectionReset = document.getElementById("anatomy-section-reset");
-const anatomySectionAxisVector = { x: new THREE.Vector3(1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,1) };
+const anatomySectionAxisVector = { x: new THREE.Vector3(1,0,0), y: new THREE.Vector3(0,-1,0), z: new THREE.Vector3(0,0,1) };
 anatomySectionBounds = new THREE.Box3().setFromObject(patient);
 function updateAnatomySectionPlane() {
   const axis = anatomySectionAxis.value;
@@ -2358,32 +2358,6 @@ document.addEventListener("keydown", (e) => {
 });
   // ROTAZIONE VISUALE CON MOUSE
 document.addEventListener("mousemove", (e) => {
-  if (seatedLookDragging && anatomyOrbitTarget) {
-    const dx = e.clientX - seatedLastX;
-    const dy = e.clientY - seatedLastY;
-    seatedLastX = e.clientX;
-    seatedLastY = e.clientY;
-    const offset = camera.position.clone().sub(anatomyOrbitTarget);
-    const spherical = new THREE.Spherical().setFromVector3(offset);
-    spherical.theta -= dx * 0.005;
-    spherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, spherical.phi + dy * 0.005));
-    offset.setFromSpherical(spherical);
-    camera.position.copy(anatomyOrbitTarget).add(offset);
-    camera.up.set(0, 1, 0);
-    camera.lookAt(anatomyOrbitTarget);
-    return;
-  }
-  if (seated && seatedLookDragging) {
-    const dx = e.clientX - seatedLastX;
-    const dy = e.clientY - seatedLastY;
-    seatedLastX = e.clientX;
-    seatedLastY = e.clientY;
-    camera.rotateY(-dx * 0.004);
-    const nextPitch = Math.max(-1.35, Math.min(1.35, seatedDragPitch - dy * 0.004));
-    camera.rotateX(nextPitch - seatedDragPitch);
-    seatedDragPitch = nextPitch;
-    return;
-  }
   if (!locked) return;
 
   yaw -= e.movementX * 0.002;
@@ -2401,7 +2375,7 @@ let seatedLastX = 0;
 let seatedLastY = 0;
 let seatedDragPitch = 0;
 renderer.domElement.style.cursor = "default";
-document.addEventListener("mousedown", event => {
+document.addEventListener("pointerdown", event => {
   if ((!seated && !anatomyOrbitTarget) || event.button !== 0) return;
   const target = event.target;
   if (target && target.closest && target.closest("#anatomy-panel button, #anatomy-panel input, #anatomy-panel select, #anatomy-panel textarea, #anatomy-launcher")) return;
@@ -2411,8 +2385,39 @@ document.addEventListener("mousedown", event => {
   renderer.domElement.style.cursor = "grabbing";
   event.preventDefault();
 });
-document.addEventListener("mouseup", event => {
+document.addEventListener("pointermove", event => {
+  if (!seatedLookDragging) return;
+  const dx = event.clientX - seatedLastX;
+  const dy = event.clientY - seatedLastY;
+  seatedLastX = event.clientX;
+  seatedLastY = event.clientY;
+
+  if (anatomyOrbitTarget) {
+    const offset = camera.position.clone().sub(anatomyOrbitTarget);
+    const spherical = new THREE.Spherical().setFromVector3(offset);
+    spherical.theta -= dx * 0.005;
+    spherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, spherical.phi + dy * 0.005));
+    offset.setFromSpherical(spherical);
+    camera.position.copy(anatomyOrbitTarget).add(offset);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(anatomyOrbitTarget);
+    return;
+  }
+
+  if (seated) {
+    camera.rotateOnWorldAxis(camera.up.clone().normalize(), -dx * 0.004);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
+    const nextPitch = Math.max(-1.35, Math.min(1.35, seatedDragPitch - dy * 0.004));
+    camera.rotateOnWorldAxis(right, nextPitch - seatedDragPitch);
+    seatedDragPitch = nextPitch;
+  }
+});
+document.addEventListener("pointerup", event => {
   if (event.button !== 0) return;
+  seatedLookDragging = false;
+  renderer.domElement.style.cursor = seated ? "grab" : "default";
+});
+document.addEventListener("pointercancel", () => {
   seatedLookDragging = false;
   renderer.domElement.style.cursor = seated ? "grab" : "default";
 });
