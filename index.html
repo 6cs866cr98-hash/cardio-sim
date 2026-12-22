@@ -409,8 +409,11 @@ button:hover { background: #0aa99a; }
 #anatomy-list { overflow:auto; padding:0 10px 12px; }
 .anatomy-item { display:block; width:100%; text-align:left; margin:3px 0; padding:9px 10px; border:1px solid transparent; border-radius:6px; color:#d8e8e8; background:#10232b; cursor:pointer; font-size:12px; }
 .anatomy-item:hover,.anatomy-item.active { border-color:#71e2ce88; background:#16343b; }
-#anatomy-detail { margin:0 12px 12px; padding:11px; border:1px solid #71e2ce44; border-radius:7px; color:#bcd1d2; font-size:11px; line-height:1.5; }
+#anatomy-detail { margin:0 12px 12px; padding:11px; border:1px solid #71e2ce44; border-radius:7px; color:#bcd1d2; font-size:11px; line-height:1.5; max-height:38%; overflow:auto; flex:0 0 auto; }
 #anatomy-detail b { display:block; color:#71e2ce; font-size:13px; margin-bottom:4px; }
+#anatomy-detail .anatomy-info-label { display:block; margin-top:8px; color:#71e2ce; font-size:9px; font-weight:700; letter-spacing:1px; }
+#anatomy-detail .anatomy-info-text { margin-top:2px; color:#c4d6d8; }
+#anatomy-list { flex:1 1 auto; min-height:70px; }
 #anatomy-close { position:absolute; right:12px; top:11px; border:0; color:#dffbf5; background:transparent; font-size:20px; cursor:pointer; }
 #anatomy-restore { margin-top:10px; padding:8px 10px; border:1px solid #71e2ce77; border-radius:6px; color:#dffbf5; background:#102a32; cursor:pointer; font:600 10px Arial,sans-serif; letter-spacing:1px; }
 #anatomy-restore:hover { background:#19434a; border-color:#71e2ce; }
@@ -753,6 +756,73 @@ function anatomyLabel(raw) {
     .replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim()
     .replace(/\b[a-z]/g, ch => ch.toUpperCase());
 }
+const anatomyKnowledge = {
+  heart:["Organo muscolare cavo che pompa il sangue nei due circuiti, polmonare e sistemico.","Nel mediastino medio, tra i polmoni; è avvolto dal pericardio.","Riceve sangue venoso nelle cavità destre e invia sangue ossigenato dalle cavità sinistre. È in rapporto con i grandi vasi, i polmoni e il diaframma.","Valvole, coronarie, conduzione elettrica e funzione di pompa sono elementi centrali nello studio cardiochirurgico."],
+  lung_l:["Polmone sinistro: organo respiratorio in cui avvengono gli scambi di ossigeno e anidride carbonica.","Emitorace sinistro; presenta due lobi e una incisura cardiaca.","È rivestito dalla pleura e si rapporta con cuore, mediastino, parete toracica e diaframma.","La ventilazione e la perfusione devono essere coordinate per garantire gli scambi gassosi."],
+  lung_r:["Polmone destro: organo respiratorio deputato agli scambi gassosi.","Emitorace destro; presenta tre lobi.","È rivestito dalla pleura e si rapporta con mediastino, parete toracica e diaframma.","La sua anatomia lobare è importante per comprendere la segmentazione broncopolmonare."],
+  aorta:["Principale arteria della circolazione sistemica: distribuisce il sangue dal ventricolo sinistro al corpo.","Origina dal ventricolo sinistro e attraversa torace e addome.","Dà origine a rami che irrorano testa, arti superiori, torace, addome e arti inferiori.","Parete elastica e strati vascolari consentono di sopportare e modulare la pressione pulsatile."],
+  brain:["Organo principale del sistema nervoso centrale: integra informazioni e coordina funzioni corporee.","Nella cavità cranica, protetto dalle ossa del cranio e dalle meningi.","È collegato al midollo spinale attraverso il tronco encefalico e riceve sangue da arterie cerebrali.","È composto da regioni con funzioni specializzate; il modello mostra una rappresentazione anatomica semplificata."],
+  cerebellum:["Coordina precisione, equilibrio e apprendimento dei movimenti.","Nella fossa cranica posteriore, dietro il tronco encefalico.","Comunica con il tronco encefalico attraverso i peduncoli cerebellari.","Non avvia normalmente il movimento: ne regola coordinazione e accuratezza."],
+  liver:["Grande ghiandola con funzioni metaboliche, di sintesi, deposito e detossificazione.","Prevalentemente nell'ipocondrio destro, sotto il diaframma.","È in rapporto con diaframma, stomaco, duodeno, colecisti e grossi vasi; riceve sangue dalla vena porta e dall'arteria epatica.","La doppia vascolarizzazione è un elemento anatomico e funzionale distintivo."],
+  kidney_l:["Rene sinistro: filtra il sangue, regola acqua, elettroliti ed equilibrio acido-base e contribuisce al controllo pressorio.","Retroperitoneale, nella regione lombare sinistra.","È collegato alla vescica tramite l'uretere; riceve sangue dall'arteria renale.","Il nefrone è l'unità funzionale responsabile della filtrazione e della formazione dell'urina."],
+  kidney_r:["Rene destro: filtra il sangue e contribuisce all'equilibrio idro-elettrolitico e alla regolazione pressoria.","Retroperitoneale, nella regione lombare destra, in posizione lievemente più bassa del sinistro.","È collegato alla vescica tramite l'uretere; è in rapporto superiore con il fegato.","Il nefrone è l'unità funzionale responsabile della filtrazione e della formazione dell'urina."],
+  stomach:["Organo cavo che raccoglie il cibo e avvia digestione meccanica e chimica.","Nella parte superiore dell'addome, soprattutto in epigastrio e ipocondrio sinistro.","Continua con l'esofago e si svuota nel duodeno; è vicino a fegato, pancreas e milza.","La mucosa gastrica produce secrezioni che partecipano alla digestione."],
+  brainstem:["Collega encefalo e midollo spinale e contiene centri e vie nervose fondamentali.","Nella fossa cranica posteriore, davanti al cervelletto.","Comprende mesencefalo, ponte e midollo allungato; continua inferiormente con il midollo spinale.","Contiene nuclei di nervi cranici e circuiti coinvolti in funzioni automatiche vitali."],
+  trachea:["Condotto cartilagineo che trasporta aria verso i bronchi.","Nel collo e nel mediastino superiore, davanti all'esofago.","Si biforca nei bronchi principali in prossimità della carena tracheale.","Gli anelli cartilaginei mantengono pervia la via aerea."],
+  esophagus:["Tubo muscolare che trasporta il bolo dalla faringe allo stomaco.","Dal collo al mediastino posteriore, attraversa il diaframma.","Decorso in rapporto con trachea, aorta, cuore e diaframma.","La peristalsi coordina il trasporto del bolo."],
+  diaphragm:["Principale muscolo inspiratorio, separa cavità toracica e addominale.","Alla base del torace, a cupola.","Presenta orifizi per vena cava inferiore, esofago e aorta.","La contrazione aumenta il volume toracico e favorisce l'inspirazione."],
+  thymus:["Organo linfoide primario coinvolto nella maturazione e selezione dei linfociti T.","Nel mediastino anteriore-superiore, dietro lo sterno.","È vicino a grandi vasi e pericardio; tende a involvere dopo la pubertà.","Ha un ruolo importante nello sviluppo della tolleranza immunologica."],
+  spleen:["Organo linfoide che filtra il sangue e partecipa alla risposta immunitaria.","Nell'ipocondrio sinistro, sotto il diaframma.","È vicino a stomaco, pancreas e rene sinistro.","A differenza dei linfonodi, filtra il sangue e non la linfa."],
+  pancreas:["Ghiandola con funzione esocrina digestiva ed endocrina, inclusa la regolazione della glicemia.","Nell'addome superiore, in posizione prevalentemente retroperitoneale.","La testa è accolta nella curva duodenale; il corpo si estende verso la milza.","Gli acini producono enzimi digestivi; le isole pancreatiche secernono ormoni."],
+  colon:["Tratto dell'intestino crasso che riassorbe acqua ed elettroliti e contribuisce alla formazione delle feci.","Circonda in parte l'intestino tenue nella cavità addominale.","Continua con il cieco e termina nel retto; è suddiviso in segmenti.","La parete presenta caratteristiche distintive, tra cui tenie e haustra."],
+  small_intestine:["Sede principale della digestione e dell'assorbimento dei nutrienti.","Nella cavità addominale, tra stomaco e intestino crasso.","Comprende duodeno, digiuno e ileo; il duodeno riceve secrezioni biliari e pancreatiche.","Pliche, villi e microvilli ampliano la superficie assorbente."],
+  bladder:["Serbatoio muscolare che raccoglie temporaneamente l'urina.","Nella pelvi, dietro la sinfisi pubica.","Riceve urina dagli ureteri e la convoglia nell'uretra.","Il muscolo detrusore e gli sfinteri coordinano riempimento e svuotamento."],
+  skull:["Insieme delle ossa che forma la struttura del cranio e protegge l'encefalo.","Regione della testa; comprende neurocranio e scheletro della faccia.","Si articola con la mandibola e si connette inferiormente alla colonna cervicale.","Le ossa craniche delimitano cavità e forami per encefalo, organi di senso, nervi e vasi."],
+  mandible:["Osso della mandibola, elemento mobile dello scheletro facciale.","Parte inferiore del volto.","Si articola con l'osso temporale tramite le articolazioni temporo-mandibolari.","Partecipa alla masticazione e sostiene l'arcata dentaria inferiore."],
+  spine:["Colonna vertebrale: sostegno assiale del corpo e protezione del midollo spinale.","Dalla base del cranio al bacino.","È formata da segmenti cervicali, toracici, lombari, sacrali e coccigei.","Dischi intervertebrali e curvature contribuiscono a distribuire i carichi e consentire mobilità."],
+  sternum:["Osso piatto della parete toracica anteriore.","Al centro del torace.","Si articola con le clavicole e con le cartilagini costali superiori.","È un riferimento anatomico importante nella parete toracica."],
+  clavicle:["Osso lungo che collega lo scheletro assiale alla cintura scapolare.","Tra sterno e scapola, alla base del collo.","Forma le articolazioni sternoclavicolare e acromioclavicolare.","Contribuisce a mantenere la spalla distanziata dal torace."],
+  pelvis:["Anello osseo che collega colonna vertebrale e arti inferiori e protegge organi pelvici.","Alla base del tronco.","Comprende le ossa dell'anca e si articola con il sacro e con i femori.","Trasmette il peso del tronco agli arti inferiori."],
+  skin:["Rivestimento esterno del corpo, barriera protettiva e organo sensoriale.","Avvolge la superficie corporea.","È composta da epidermide e derma, con ipoderma sottostante.","Contribuisce a protezione, termoregolazione e percezione sensoriale."]
+};
+function anatomyKnowledgeFor(raw) {
+  const n = String(raw).toLowerCase();
+  const exact = Object.keys(anatomyKnowledge).find(key => n === key || n.includes(key));
+  if (exact) return anatomyKnowledge[exact];
+  if (/arter|aorta|vein|vena/.test(n)) return ["Vaso sanguigno che conduce il sangue tra cuore e tessuti.","Distribuito nel distretto anatomico indicato dal nome della struttura.","Si connette con altri vasi formando una rete di distribuzione o raccolta.","Arterie e vene differiscono per direzione del flusso, struttura della parete e pressione del sangue."];
+  if (/muscle|deltoid|trapezius|quadriceps|hamstring|gluteal|calf|iliopsoas|adductor|rotator|intercostal|pelvic_floor/.test(n)) return ["Struttura muscolare che genera forza e movimento o contribuisce al sostegno e alla stabilità.","La posizione è indicata dal nome anatomico della struttura.","Agisce in coordinazione con ossa, articolazioni e altri muscoli del distretto.","La funzione precisa dipende dal muscolo e dalle sue inserzioni."];
+  if (/bone|stern|rib|cartilage|skull|mandible|teeth|spine|clavicle|femur|humerus|patella|scapula|pelvis|foot_|hand_|lower_leg|forearm/.test(n)) return ["Elemento dello scheletro che contribuisce a sostegno, protezione o movimento.","Appartiene al distretto anatomico indicato dal nome.","Si rapporta con ossa, articolazioni, muscoli e legamenti vicini.","La forma e le superfici articolari sono correlate alla funzione meccanica."];
+  if (/nerve|spinal_cord|cranial/.test(n)) return ["Struttura del sistema nervoso che trasmette o integra segnali nervosi.","Decorso o sede indicati dal nome anatomico.","Collega strutture periferiche e sistema nervoso centrale, secondo il tipo di nervo.","La funzione può essere sensitiva, motoria o autonomica."];
+  return ["Struttura anatomica identificata nel modello 3D.","La sede è riconducibile al distretto indicato dal nome.","I rapporti anatomici specifici dipendono dalla struttura e dalla regione in cui si trova.","Questa scheda è una sintesi didattica: per i dettagli è utile consultare un atlante anatomico."];
+}
+function renderAnatomyDetail(mesh) {
+  const detail = document.getElementById("anatomy-detail");
+  const name = mesh.name || "Struttura senza nome";
+  const facts = anatomyKnowledgeFor(name);
+  const labels = ["FUNZIONE", "POSIZIONE", "RAPPORTI ANATOMICI", "NOTA DIDATTICA"];
+  detail.replaceChildren();
+  const title = document.createElement("b");
+  title.textContent = anatomyLabel(name);
+  detail.appendChild(title);
+  const category = document.createElement("div");
+  category.textContent = anatomyCategory(name) + " · " + (anatomySystemDefinitions.find(s => s.key === anatomySystemFor(mesh))?.label || "Altro");
+  detail.appendChild(category);
+  labels.forEach((label, i) => {
+    const heading = document.createElement("span");
+    heading.className = "anatomy-info-label";
+    heading.textContent = label;
+    const body = document.createElement("div");
+    body.className = "anatomy-info-text";
+    body.textContent = facts[i];
+    detail.append(heading, body);
+  });
+  const note = document.createElement("div");
+  note.className = "anatomy-info-text";
+  note.style.marginTop = "9px";
+  note.style.fontStyle = "italic";
+  note.textContent = "Contenuto a scopo didattico; il modello è una rappresentazione semplificata.";
+  detail.appendChild(note);
+}
 function anatomyCategory(raw) {
   const n = String(raw).toLowerCase();
   if (n.includes("heart") || n.includes("cardiac")) return "Cuore · mediastino";
@@ -850,7 +920,7 @@ function restoreAnatomyView() {
   restoreAnatomyOpacity();
   restoreAnatomyVisibility();
   document.querySelectorAll(".anatomy-item").forEach(button => button.classList.remove("active"));
-  document.getElementById("anatomy-detail").textContent = "Vista completa ripristinata. Seleziona una struttura per isolarla.";
+  document.getElementById("anatomy-detail").textContent = "Vista completa ripristinata. Seleziona una struttura per aprire la relativa scheda anatomica.";
 }
 function isolateAnatomyMesh(selectedMesh) {
   anatomyMeshes.forEach(mesh => {
@@ -878,8 +948,7 @@ function selectAnatomyMesh(mesh) {
       mat.needsUpdate = true;
     }
   });
-  const detail = document.getElementById("anatomy-detail");
-  detail.innerHTML = "<b>" + anatomyLabel(mesh.name || "Struttura senza nome") + "</b>" + anatomyCategory(mesh.name || "") + "<br>Le altre strutture sono attenuate.";
+  renderAnatomyDetail(mesh);
   document.querySelectorAll(".anatomy-item").forEach(button => {
     button.classList.toggle("active", button.dataset.meshId === mesh.uuid);
   });
