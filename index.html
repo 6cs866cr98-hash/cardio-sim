@@ -592,7 +592,8 @@ function drawECG() {
   const gridRight = 700;
   const gridTop = 100;
   const gridBottom = 570;
-  const smallSquare = 7;
+  // 1 mm = 2.8 px: 25 mm/s gives 70 px/s = 1 s per 70 px.
+  const smallSquare = 2.8;
   const largeSquare = smallSquare * 5;
 
   for (let x = gridLeft; x <= gridRight; x += smallSquare) {
@@ -621,7 +622,7 @@ function drawECG() {
   ctx.fillText("CARDIO-SIM · ECG 12 DERIVAZIONI", 20, 35);
   ctx.fillStyle = "#8da6ad";
   ctx.font = "13px Arial";
-  ctx.fillText("Visualizzazione didattica · velocità e ampiezza schematiche", 20, 62);
+  ctx.fillText("25 mm/s · 10 mm/mV · registrazione di 10 s (scala grafica)", 20, 62);
 
   
 if (profile) {
@@ -843,7 +844,8 @@ if (profile) {
   ];
   const rowHeight = (gridBottom - gridTop) / 4;
   const cellWidth = gridRight / 4;
-  const leadAmplitude = 38;
+  // 10 mm/mV: con 2.8 px/mm, 1 mV corrisponde a 28 px.
+  const leadAmplitude = 28;
 
   // Tre righe da quattro derivazioni, come nel layout ECG standard.
   // La quarta riga è una striscia di ritmo lunga in derivazione II.
@@ -877,7 +879,7 @@ if (profile) {
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     for (let px = 0; px < cellWidth; px++) {
-      const t = elapsed + (px / cellWidth) * 1.05;
+      const t = elapsed + px / 70;
       const wave = sampleECG(t) * lead.gain * lead.polarity;
       const y = baseline - wave * leadAmplitude;
       if (px === 0) ctx.moveTo(left + px, y);
@@ -896,7 +898,7 @@ if (profile) {
   ctx.lineWidth = 1.8;
   ctx.beginPath();
   for (let px = 0; px < gridRight; px++) {
-    const t = elapsed + (px / gridRight) * 4.2;
+    const t = elapsed + px / 70;
     const wave = sampleECG(t);
     const y = rhythmBaseline - wave * leadAmplitude;
     if (px === 0) ctx.moveTo(px, y);
