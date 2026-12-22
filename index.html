@@ -672,7 +672,7 @@ patient.traverse((child) => {
   else if (name.includes("intestin") || name.includes("bowel") || name.includes("duodenum") || name.includes("jejunum") || name.includes("ileum") || name.includes("colon") || name.includes("rectum") || name.includes("appendix")) tissueColor = 0xd98b75;
   else if (name.includes("bladder") || name.includes("ureter") || name.includes("urethra")) tissueColor = 0xd68b9b;
   else if (name.includes("lymph") || name.includes("node")) tissueColor = 0xb58acb;
-  else if (name.includes("bone") || name.includes("sternum") || name.includes("rib") || name.includes("cartilage") || name.includes("neck")) tissueColor = 0xe2c69b;
+  else if (name.includes("bone") || name.includes("sternum") || name.includes("rib") || name.includes("cartilage") || name.includes("neck") || name.includes("skull") || name.includes("mandible") || name.includes("teeth") || name.includes("spine") || name.includes("clavicle") || name.includes("femur") || name.includes("humerus") || name.includes("patella") || name.includes("scapula") || name.includes("pelvis") || name.includes("foot_") || name.includes("hand_") || name.includes("lower_leg")) tissueColor = 0xe2c69b;
 
   if (tissueColor !== null) {
     const materials = Array.isArray(child.material) ? child.material : [child.material];
@@ -791,7 +791,7 @@ const anatomySystemDefinitions = [
   { key:"cardiovascular", label:"Cardiovascolare", test:n => /heart|cardiac|aorta|arter|vein|vena|vascular|pulmonary_vessels|coronary/.test(n) },
   { key:"respiratory", label:"Respiratorio", test:n => /lung|pleur|trachea|bronch|diaphragm/.test(n) },
   { key:"nervous", label:"Nervoso", test:n => /nerve|nerv/.test(n) },
-  { key:"skeletal", label:"Scheletrico", test:n => /bone|stern|rib|cartilage|skeleton|vertebr/.test(n) },
+  { key:"skeletal", label:"Scheletrico", test:n => /bone|stern|rib|cartilage|skeleton|vertebr|skull|mandible|teeth|spine|clavicle|femur|humerus|patella|scapula|pelvis|foot_|hand_|lower_leg/.test(n) },
   { key:"digestive", label:"Digerente", test:n => /liver|stomach|spleen|pancreas|gallbladder|intestin|bowel|esophag|colon|rectum/.test(n) },
   { key:"urinary", label:"Urinario", test:n => /kidney|renal|bladder|ureter|urethra/.test(n) },
   { key:"lymphatic", label:"Linfatico", test:n => /lymph|lym|thymus|node/.test(n) },
