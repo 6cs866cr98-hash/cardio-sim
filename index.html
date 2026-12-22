@@ -1608,8 +1608,8 @@ let fpsFrameCount = 0;
 let fpsLastSample = performance.now();
 const fpsCounter = document.createElement("div");
 fpsCounter.textContent = "FPS SCENA: --";
-fpsCounter.style.cssText = "position:fixed;top:82px;right:20px;z-index:5;padding:8px 11px;background:#071923dd;border:1px solid #43e6ce66;border-radius:7px;color:#43e6ce;font:bold 12px Arial;pointer-events:none;";
-document.body.appendChild(fpsCounter);
+fpsCounter.style.cssText = "display:block;margin-top:8px;padding:8px 10px;background:#071923dd;border:1px solid #43e6ce66;border-radius:7px;color:#43e6ce;font:bold 12px Arial;pointer-events:none;width:max-content;";
+document.getElementById("status").appendChild(fpsCounter);
 
 function animate(){
   requestAnimationFrame(animate);
