@@ -1145,6 +1145,16 @@ if (profile) {
   // 10 mm/mV: con 2.8 px/mm, 1 mV corrisponde a 28 px.
   const leadAmplitude = 28;
 
+  // Campiona una sola volta la forma d'onda di base per ogni punto temporale.
+  // Le 12 derivazioni condividono gli stessi istanti: ricalcolare sampleECG
+  // per ogni derivazione era lavoro duplicato e pesante per la CPU.
+  const ecgSampleCount = Math.ceil(gridRight * 4);
+  const rawWaveCache = new Float32Array(ecgSampleCount + 1);
+  for (let sample = 0; sample <= ecgSampleCount; sample++) {
+    const sampleTime = traceElapsed + (sample / 4) / 70;
+    rawWaveCache[sample] = sampleECG(sampleTime);
+  }
+
   // Tre righe da quattro derivazioni, come nel layout ECG standard.
   // La quarta riga è una striscia di ritmo lunga in derivazione II.
   ctx.strokeStyle = "#365b58";
@@ -1180,7 +1190,7 @@ if (profile) {
     for (let sample = 0; sample < cellWidth * 4; sample++) {
       const px = sample / 4;
       const t = traceElapsed + px / 70;
-      const rawWave = sampleECG(t);
+      const rawWave = rawWaveCache[sample];
       const baseWave = lead.kind === "limb"
         ? limbLeadECGValue(rawWave, t, lead.name)
         : precordialLeadValue(rawWave, t, lead);
@@ -1206,7 +1216,7 @@ if (profile) {
     const px = sample / 4;
     const t = traceElapsed + px / 70;
     const wave = territoryPatternValue(
-      limbLeadECGValue(sampleECG(t), t, "II"), t, "II"
+      limbLeadECGValue(rawWaveCache[sample], t, "II"), t, "II"
     );
     const y = rhythmBaseline - wave * leadAmplitude;
     if (sample === 0) ctx.moveTo(px, y);
