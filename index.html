@@ -603,7 +603,15 @@ const simulatedVitals = {
   pulseless_vt: { hr: 180, bp: "--/--", spo2: "--", pulse: false }
 };
 
-function drawECG() {
+let lastEcgDrawTime = 0;
+function drawECG(timestamp = performance.now()) {
+  // La scena 3D continua a renderizzare a piena frequenza; il canvas ECG
+  // viene aggiornato a 30 fps per ridurre il costo della texture sul Mac.
+  if (timestamp - lastEcgDrawTime < 1000 / 30) {
+    requestAnimationFrame(drawECG);
+    return;
+  }
+  lastEcgDrawTime = timestamp;
   const now = performance.now();
   const elapsed = (now - ecgStartTime) / 1000;
   // Allinea lo scorrimento alla griglia orizzontale: 70 px/s = 1 px per step.
@@ -1596,8 +1604,13 @@ function canMove(direction) {
 }
 // LOOP PRINCIPALE
 
+let previousFrameTime = performance.now();
 function animate(){
   requestAnimationFrame(animate);
+  const frameNow = performance.now();
+  const deltaSeconds = Math.min((frameNow - previousFrameTime) / 1000, 0.05);
+  previousFrameTime = frameNow;
+  const movementFrameScale = deltaSeconds * 60;
   // AGGIORNAMENTO TRANSIZIONE TELECAMERA
 if (cameraTransition) {
   const transition = cameraTransition;
@@ -1649,7 +1662,7 @@ nearStool = stoolDistance < 1.5 && !seated;
 stoolPrompt.visible = nearStool;
 
   if(locked && !seated){
-    const speed=0.075;
+    const speed=0.075 * movementFrameScale;
 
     const forward=new THREE.Vector3(
       -Math.sin(yaw),0,-Math.cos(yaw)
