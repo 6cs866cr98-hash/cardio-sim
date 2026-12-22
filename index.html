@@ -1604,9 +1604,23 @@ function canMove(direction) {
 // LOOP PRINCIPALE
 
 let previousFrameTime = performance.now();
+let fpsFrameCount = 0;
+let fpsLastSample = performance.now();
+const fpsCounter = document.createElement("div");
+fpsCounter.textContent = "FPS SCENA: --";
+fpsCounter.style.cssText = "position:fixed;top:82px;right:20px;z-index:5;padding:8px 11px;background:#071923dd;border:1px solid #43e6ce66;border-radius:7px;color:#43e6ce;font:bold 12px Arial;pointer-events:none;";
+document.body.appendChild(fpsCounter);
+
 function animate(){
   requestAnimationFrame(animate);
   const frameNow = performance.now();
+  fpsFrameCount++;
+  const fpsSampleDuration = frameNow - fpsLastSample;
+  if (fpsSampleDuration >= 500) {
+    fpsCounter.textContent = "FPS SCENA: " + Math.round(fpsFrameCount * 1000 / fpsSampleDuration);
+    fpsFrameCount = 0;
+    fpsLastSample = frameNow;
+  }
   const deltaSeconds = Math.min((frameNow - previousFrameTime) / 1000, 0.05);
   previousFrameTime = frameNow;
   const movementFrameScale = deltaSeconds * 60;
