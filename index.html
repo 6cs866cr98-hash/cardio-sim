@@ -857,9 +857,9 @@ if (profile) {
     V5: { q: -0.10, r: 0.92, s: -0.16 },
     V6: { q: -0.08, r: 0.78, s: -0.10 }
   };
-  const precordialLeadValue = (rawWave, time, name) => {
-    const shape = precordialQRS[name];
-    if (!shape || profile.type !== "sinus") return rawWave;
+  const precordialLeadValue = (rawWave, time, lead) => {
+    const shape = precordialQRS[lead.name];
+    if (!shape || profile.type !== "sinus") return rawWave * lead.gain * lead.polarity;
     const p = phaseAt(time, cycle);
     const originalQRS =
       gaussian(p, 0.295, 0.012, -0.15) +
@@ -926,7 +926,7 @@ if (profile) {
       const rawWave = sampleECG(t);
       const wave = lead.kind === "limb"
         ? limbLeadValue(rawWave, lead.name)
-        : precordialLeadValue(rawWave, t, lead.name) * lead.gain * lead.polarity;
+        : precordialLeadValue(rawWave, t, lead);
       const y = baseline - wave * leadAmplitude;
       if (px === 0) ctx.moveTo(left + px, y);
       else ctx.lineTo(left + px, y);
