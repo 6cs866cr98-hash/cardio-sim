@@ -799,7 +799,7 @@ function anatomyKnowledgeFor(raw) {
   return ["Struttura anatomica identificata nel modello 3D.","La sede è riconducibile al distretto indicato dal nome.","I rapporti anatomici specifici dipendono dalla struttura e dalla regione in cui si trova.","Questa scheda è una sintesi didattica: per i dettagli è utile consultare un atlante anatomico."];
 }
 function focusAnatomyMesh(mesh) {
-  if (!mesh || seated) return;
+  if (!mesh) return;
   if (!anatomySavedCameraView) {
     anatomySavedCameraView = {
       position: camera.position.clone(),
@@ -816,6 +816,7 @@ function focusAnatomyMesh(mesh) {
   const sphere = new THREE.Sphere();
   bounds.getBoundingSphere(sphere);
   const center = sphere.center.clone();
+  anatomyOrbitTarget = center.clone();
   const viewDirection = camera.position.clone().sub(center).normalize();
   if (viewDirection.lengthSq() < 0.001) viewDirection.set(0, 0, 1);
   const distance = Math.max(sphere.radius * 3.2, 1.15);
@@ -833,6 +834,8 @@ function restoreAnatomyCameraView() {
   if (!anatomySavedCameraView) return;
   const saved = anatomySavedCameraView;
   anatomySavedCameraView = null;
+  anatomyOrbitTarget = null;
+  renderer.domElement.style.cursor = seated ? "grab" : "default";
   const restoreButton = document.getElementById("anatomy-camera-restore");
   if (restoreButton) restoreButton.style.display = "none";
   camera.up.copy(saved.up);
@@ -875,7 +878,6 @@ function renderAnatomyDetail(mesh) {
   const focusButton = document.createElement("button");
   focusButton.type = "button";
   focusButton.textContent = "INQUADRA STRUTTURA";
-  focusButton.disabled = seated;
   focusButton.addEventListener("click", () => focusAnatomyMesh(mesh));
   controls.appendChild(focusButton);
   const restoreButton = document.createElement("button");
@@ -910,6 +912,7 @@ function anatomyCategory(raw) {
 let activeAnatomyMesh = null;
 let activeAnatomyMaterialState = null;
 let anatomySavedCameraView = null;
+let anatomyOrbitTarget = null;
 const anatomyLauncher = document.createElement("button");
 anatomyLauncher.id = "anatomy-launcher";
 anatomyLauncher.textContent = "H  ·  ESPLORA ANATOMIA";
@@ -2286,6 +2289,21 @@ document.addEventListener("keydown", (e) => {
 });
   // ROTAZIONE VISUALE CON MOUSE
 document.addEventListener("mousemove", (e) => {
+  if (seatedLookDragging && anatomyOrbitTarget) {
+    const dx = e.clientX - seatedLastX;
+    const dy = e.clientY - seatedLastY;
+    seatedLastX = e.clientX;
+    seatedLastY = e.clientY;
+    const offset = camera.position.clone().sub(anatomyOrbitTarget);
+    const spherical = new THREE.Spherical().setFromVector3(offset);
+    spherical.theta -= dx * 0.005;
+    spherical.phi = Math.max(0.15, Math.min(Math.PI - 0.15, spherical.phi + dy * 0.005));
+    offset.setFromSpherical(spherical);
+    camera.position.copy(anatomyOrbitTarget).add(offset);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(anatomyOrbitTarget);
+    return;
+  }
   if (seated && seatedLookDragging) {
     const dx = e.clientX - seatedLastX;
     const dy = e.clientY - seatedLastY;
@@ -2315,7 +2333,7 @@ let seatedLastY = 0;
 let seatedDragPitch = 0;
 renderer.domElement.style.cursor = "default";
 renderer.domElement.addEventListener("mousedown", event => {
-  if (!seated || event.button !== 0) return;
+  if ((!seated && !anatomyOrbitTarget) || event.button !== 0) return;
   seatedLookDragging = true;
   seatedLastX = event.clientX;
   seatedLastY = event.clientY;
