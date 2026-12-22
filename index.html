@@ -606,6 +606,7 @@ const simulatedVitals = {
 function drawECG() {
   const now = performance.now();
   const elapsed = (now - ecgStartTime) / 1000;
+  let displayedQrsAxis = null;
 
   const rhythm = window.selectedECG || "Ritmo sinusale normale";
   const profile = ecgProfiles[rhythm];
@@ -873,7 +874,7 @@ if (profile) {
   // Asse frontale di riferimento del QRS: +35° evita che aVL (-30°)
   // sia perpendicolare al vettore e quindi quasi isoelettrica in ogni ritmo.
   // Le derivazioni restano proiezioni coerenti dello stesso vettore.
-  const frontalAxis = 35 * Math.PI / 180;
+  const frontalAxis = 0 * Math.PI / 180;
   const limbLeadAngles = {
     I: 0,
     II: 60,
@@ -907,9 +908,9 @@ if (profile) {
       const tWave = gaussian(p, 0.57, 0.065, 0.30);
       const baseline = rawWave - pWave - qrsWave - tWave;
       return limbLeadValue(baseline, name) +
-        project(pWave, 60) +
-        project(qrsWave, 35) +
-        project(tWave, 45);
+        project(pWave, 0) +
+        project(qrsWave, 0) +
+        project(tWave, 15);
     }
 
     if (profile.type !== "rbbb" && profile.type !== "lbbb") {
@@ -1079,6 +1080,7 @@ if (profile) {
     return Math.round(degrees);
   };
   const qrsAxis = estimateQrsAxis();
+  displayedQrsAxis = qrsAxis;
   ctx.fillStyle = "#43e6ce";
   ctx.font = "bold 13px Arial";
   ctx.fillText(qrsAxis === null ? "ASSE QRS: N/D" :
@@ -1218,6 +1220,12 @@ if (profile) {
   ctx.fillStyle = "#8da6ad";
   ctx.font = "14px Arial";
   ctx.fillText("*Dato simulato", 745, 553);
+  ctx.fillStyle = "#43e6ce";
+  ctx.font = "bold 18px Arial";
+  ctx.fillText("ASSE QRS", 745, 585);
+  ctx.font = "bold 24px Arial";
+  ctx.fillText(displayedQrsAxis === null ? "N/D" :
+    `${displayedQrsAxis > 0 ? "+" : ""}${displayedQrsAxis}°`, 870, 585);
 
   texture.needsUpdate = true;
 
