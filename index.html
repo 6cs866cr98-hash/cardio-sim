@@ -159,17 +159,38 @@ button:hover { background: #0aa99a; }
   text-align: left;
   padding: clamp(24px, 6vw, 88px);
   overflow: hidden;
-  background:
-    linear-gradient(90deg, rgba(3,10,16,.94) 0%, rgba(3,10,16,.78) 38%, rgba(3,10,16,.22) 78%, rgba(3,10,16,.35) 100%),
-    linear-gradient(0deg, rgba(2,8,13,.76), transparent 42%, rgba(2,8,13,.24));
+  background: rgba(3,10,16,.22);
   animation: menuFadeIn 1.15s ease both;
 }
+#specialty-backdrop {
+  position: absolute;
+  inset: -12px;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop-image {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 42%;
+  background-repeat: no-repeat;
+  filter: blur(5px) saturate(.78);
+  transform: scale(1.055);
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.backdrop-image.active { opacity: 1; }
 #start::before {
   content: "";
   position: absolute;
+  z-index: 0;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 68% 48%, transparent 0%, rgba(1,7,12,.08) 42%, rgba(1,7,12,.48) 100%);
+  background:
+    linear-gradient(90deg, rgba(3,10,16,.94) 0%, rgba(3,10,16,.78) 38%, rgba(3,10,16,.38) 78%, rgba(3,10,16,.48) 100%),
+    linear-gradient(0deg, rgba(2,8,13,.78), rgba(2,8,13,.12) 48%, rgba(2,8,13,.48)),
+    radial-gradient(ellipse at 68% 48%, transparent 0%, rgba(1,7,12,.12) 42%, rgba(1,7,12,.48) 100%);
 }
 #start::after {
   content: "";
@@ -382,6 +403,10 @@ button:hover { background: #0aa99a; }
 </div>
 
 <div id="start">
+  <div id="specialty-backdrop" aria-hidden="true">
+    <div class="backdrop-image active" id="backdrop-a"></div>
+    <div class="backdrop-image" id="backdrop-b"></div>
+  </div>
   <div class="start-shell">
     <div class="cinematic-status"><span></span> OPERATING THEATRE <b>STANDBY</b></div>
     <div class="start-kicker">MEDICAL SURGERY SIMULATOR</div>
@@ -2120,20 +2145,36 @@ const specialtyInfo = {
   cardiac: {
     title: "CARDIOCHIRURGIA",
     button: "ENTRA IN CARDIOCHIRURGIA",
-    description: "Percorsi di chirurgia del cuore e dei grandi vasi."
+    description: "Percorsi di chirurgia del cuore e dei grandi vasi.",
+    image: "https://images.unsplash.com/photo-1530026454774-50cce722a1fb?auto=format&fit=crop&w=2400&q=85"
   },
   thoracic: {
     title: "CHIRURGIA TORACICA",
     button: "ENTRA IN CHIRURGIA TORACICA",
-    description: "Percorsi dedicati a polmoni, pleura e mediastino."
+    description: "Percorsi dedicati a polmoni, pleura e mediastino.",
+    image: "https://images.unsplash.com/photo-1555708982-8645ec9ce3cc?auto=format&fit=crop&w=2400&q=85"
   },
   vascular: {
     title: "CHIRURGIA VASCOLARE",
     button: "ENTRA IN CHIRURGIA VASCOLARE",
-    description: "Percorsi dedicati ad arterie, vene e aorta."
+    description: "Percorsi dedicati ad arterie, vene e aorta.",
+    image: "https://images.unsplash.com/photo-1716929806223-ab30bbaba6b6?auto=format&fit=crop&w=2400&q=85"
   }
 };
 window.selectedSpecialty = "cardiac";
+let activeBackdropLayer = "backdrop-a";
+function updateSpecialtyBackdrop(key) {
+  const info = specialtyInfo[key];
+  if (!info || !info.image) return;
+  const nextId = activeBackdropLayer === "backdrop-a" ? "backdrop-b" : "backdrop-a";
+  const current = document.getElementById(activeBackdropLayer);
+  const next = document.getElementById(nextId);
+  if (!current || !next) return;
+  next.style.backgroundImage = 'url("' + info.image + '")';
+  next.classList.add("active");
+  current.classList.remove("active");
+  activeBackdropLayer = nextId;
+}
 
 function showMenuView(view) {
   document.getElementById("main-menu").style.display = view === "main" ? "block" : "none";
@@ -2144,7 +2185,7 @@ function showMenuView(view) {
     const title = document.getElementById("info-title");
     const content = document.getElementById("info-content");
     const pages = {
-      credits: ["CREDITS", "<p><strong>CARDIO-SIM</strong></p><p>Progetto didattico indipendente in fase di sviluppo.</p><p>Motore 3D: Three.js · Modelli e risorse esterne: attribuzioni da completare nella versione pubblica.</p>"],
+      credits: ["CREDITS", "<p><strong>CARDIO-SIM</strong></p><p>Progetto didattico indipendente in fase di sviluppo.</p><p>Motore 3D: Three.js.</p><p>Sfondi specialità: fotografie di Robina Weermeijer (Unsplash) per cuore e polmoni; illustrazione storica del sistema vascolare di Tinkelenberg, conservata da Leiden University Libraries (Public Domain).</p>"],
       patch: ["PATCH NOTES", "<p><strong>Versione di sviluppo</strong></p><ul><li>Ambiente 3D della sala operatoria.</li><li>Monitor ECG a 12 derivazioni e libreria dei ritmi.</li><li>Monitoraggio multiparametrico simulato.</li><li>Nuovo menu principale e selezione delle specialità.</li></ul>"],
       info: ["INFO", "<p>CARDIO-SIM è un progetto di simulazione medica a scopo didattico.</p><p>Le rappresentazioni e i parametri sono semplificati e non devono essere utilizzati per decisioni cliniche reali.</p>"],
       more: ["ALTRO", "<p>Altre sezioni e impostazioni saranno aggiunte durante lo sviluppo.</p><p>Questa area potrà ospitare impostazioni, controlli e contenuti aggiuntivi.</p>"]
@@ -2159,6 +2200,7 @@ function selectSpecialty(key) {
   const info = specialtyInfo[key];
   if (!info) return;
   window.selectedSpecialty = key;
+  updateSpecialtyBackdrop(key);
   document.querySelectorAll(".specialty-card").forEach(card => {
     card.classList.toggle("selected", card.dataset.specialty === key);
   });
