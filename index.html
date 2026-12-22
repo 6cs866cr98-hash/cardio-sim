@@ -504,39 +504,6 @@ monitorHint.textContent = "E — VISUALIZZA ECG";
 monitorHint.style.cssText = "display:none;position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:20;padding:12px 20px;background:#071923ee;border:1px solid #43e6ce;border-radius:9px;color:#43e6ce;font:bold 15px Arial;pointer-events:none;";
 document.body.appendChild(monitorHint);
 
-// POSTAZIONE STRUMENTARIO CHIRURGICO
-let nearInstrumentStation = false;
-let instrumentPanelSavedLocked = false;
-const instrumentHint = document.createElement("div");
-instrumentHint.textContent = "E — ESAMINA STRUMENTARIO";
-instrumentHint.style.cssText = "display:none;position:fixed;left:50%;bottom:155px;transform:translateX(-50%);z-index:30;padding:12px 20px;background:#071923ee;border:1px solid #43e6ce;border-radius:9px;color:#43e6ce;font:bold 14px Arial;pointer-events:none;";
-document.body.appendChild(instrumentHint);
-
-const instrumentPanel = document.createElement("div");
-instrumentPanel.style.cssText = "display:none;position:fixed;inset:0;z-index:2100;background:rgba(3,10,15,.88);align-items:center;justify-content:center;padding:20px;pointer-events:auto;font-family:Arial,sans-serif;";
-instrumentPanel.innerHTML = '<div style="width:min(560px,94vw);background:#101c25;border:1px solid #426171;padding:26px;border-radius:10px;color:#e8f2f4"><div style="color:#43e6ce;font-size:11px;letter-spacing:3px">CARDIO-SIM · SALA OPERATORIA</div><h2 style="margin:10px 0;color:#fff">STRUMENTARIO</h2><p style="color:#a7c3ca;font-size:13px">Seleziona un elemento per consultarne la descrizione didattica.</p><div id="instrument-options" style="display:grid;grid-template-columns:1fr 1fr;gap:9px"></div><div id="instrument-description" style="margin-top:18px;padding:14px;background:#0a171e;border-left:2px solid #43e6ce;color:#c5d7dc;min-height:54px;font-size:13px;line-height:1.6">Nessun elemento selezionato.</div><button id="instrument-close" style="margin-top:18px;background:#203642;border:1px solid #426171;padding:11px 18px;color:white;cursor:pointer">TORNA ALLA SALA</button></div>';
-document.body.appendChild(instrumentPanel);
-const instrumentDescriptions = {
-  "Pinza anatomica": "Strumento di presa utilizzato in ambito chirurgico per manipolare delicatamente i tessuti.",
-  "Pinza emostatica": "Strumento di clampaggio, rappresentato qui in forma schematica e a scopo didattico.",
-  "Forbici chirurgiche": "Strumento da taglio generico, modellato in modo semplificato.",
-  "Porta-aghi": "Strumento di supporto per la gestione dell'ago durante le attività di sutura."
-};
-const instrumentOptions = document.getElementById("instrument-options");
-Object.keys(instrumentDescriptions).forEach(name => {
-  const button = document.createElement("button");
-  button.textContent = name;
-  button.style.cssText = "background:#18313b;border:1px solid #426171;color:#e8f2f4;padding:13px 10px;text-align:left;cursor:pointer;border-radius:5px";
-  button.addEventListener("click", () => {
-    document.getElementById("instrument-description").textContent = name + " — " + instrumentDescriptions[name];
-  });
-  instrumentOptions.appendChild(button);
-});
-document.getElementById("instrument-close").addEventListener("click", () => {
-  instrumentPanel.style.display = "none";
-  if (instrumentPanelSavedLocked) renderer.domElement.requestPointerLock();
-});
-
 const monitorZoomPanel = document.createElement("div");
 monitorZoomPanel.style.cssText = "display:none;position:fixed;inset:0;z-index:2000;background:rgba(3,10,15,.94);align-items:center;justify-content:center;flex-direction:column;padding:3vw;pointer-events:auto;";
 const monitorZoomTitle = document.createElement("div");
@@ -775,73 +742,11 @@ console.log("Collisione paziente attivata");
 );
 
 
-// POSTAZIONE STRUMENTARIO: carrello 3D con strumenti schematici e selezionabili.
-const instrumentTrolley = new THREE.Group();
-instrumentTrolley.position.set(2.25, 0, -0.5);
-scene.add(instrumentTrolley);
-const trolleyMetal = new THREE.MeshLambertMaterial({color:0x9aabb0});
-const trolleyDark = new THREE.MeshLambertMaterial({color:0x263b43});
-const trolleyPad = new THREE.MeshLambertMaterial({color:0xdce5e5});
-const toolMetal = new THREE.MeshLambertMaterial({color:0xc4d2d5});
-function trolleyBox(w,h,d,x,y,z,material,parent=instrumentTrolley) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
-  mesh.position.set(x,y,z);
-  parent.add(mesh);
-  return mesh;
-}
-function trolleyCylinder(radiusTop,radiusBottom,height,x,y,z,material,parent=instrumentTrolley) {
-  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop,radiusBottom,height,12),material);
-  mesh.position.set(x,y,z);
-  parent.add(mesh);
-  return mesh;
-}
-// Piano superiore e ripiano inferiore.
-trolleyBox(1.05,0.07,0.72,0,1.02,0,trolleyPad);
-trolleyBox(0.94,0.045,0.62,0,0.48,0,trolleyMetal);
-// Montanti e ruote.
-[[-0.43,-0.28],[-0.43,0.28],[0.43,-0.28],[0.43,0.28]].forEach(([x,z]) => {
-  trolleyBox(0.045,0.98,0.045,x,0.51,z,trolleyMetal);
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.075,0.025,8,14),trolleyDark);
-  wheel.rotation.y = Math.PI/2;
-  wheel.position.set(x,0.09,z);
-  instrumentTrolley.add(wheel);
-});
-// Strumenti stilizzati, non funzionali: forme semplici per riconoscimento visivo.
-const instrumentItems = [];
-function addInstrument(name,x,z,rotation=0) {
-  const group = new THREE.Group();
-  group.position.set(x,1.09,z);
-  group.rotation.y = rotation;
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.38,8),toolMetal);
-  shaft.rotation.z = Math.PI/2;
-  group.add(shaft);
-  const gripA = new THREE.Mesh(new THREE.TorusGeometry(0.055,0.012,6,12),toolMetal);
-  gripA.position.set(-0.23,0,0);
-  group.add(gripA);
-  const gripB = gripA.clone();
-  gripB.position.x = 0.23;
-  group.add(gripB);
-  group.userData.instrumentName = name;
-  group.traverse(child => { if (child.isMesh) child.userData.instrumentName = name; });
-  instrumentTrolley.add(group);
-  instrumentItems.push(group);
-}
-addInstrument("Pinza anatomica",-0.29,-0.15,-0.18);
-addInstrument("Pinza emostatica",0.17,-0.15,0.2);
-addInstrument("Forbici chirurgiche",-0.27,0.15,0.75);
-addInstrument("Porta-aghi",0.20,0.15,-0.7);
-const instrumentCollision = new THREE.Mesh(
-  new THREE.BoxGeometry(1.2,1.25,0.9),
-  new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false})
-);
-instrumentCollision.position.set(2.25,0.62,-0.5);
-scene.add(instrumentCollision);
-
 // NUOVA SALA OPERATORIA
 
 const theatreLoader = new THREE.GLTFLoader();
 // OGGETTI CON COLLISIONI
-const collidableObjects = [instrumentCollision];
+const collidableObjects = [];
 theatreLoader.load(
   './modern-operating-room.glb',
 
@@ -2043,13 +1948,6 @@ document.addEventListener("keydown", (e) => {
     return;
   }
 
-  if (nearInstrumentStation && !seated) {
-    instrumentPanelSavedLocked = locked;
-    instrumentPanel.style.display = "flex";
-    if (locked) document.exitPointerLock();
-    return;
-  }
-
   if (!seated && !nearStool) return;
 
   eHoldTimer = setTimeout(() => {
@@ -2070,10 +1968,6 @@ document.addEventListener("keydown", (e) => {
     monitorZoomOpen = false;
     monitorZoomPanel.style.display = "none";
     if (monitorSavedLocked) renderer.domElement.requestPointerLock();
-  }
-  if (e.code === "Escape" && instrumentPanel.style.display === "flex") {
-    instrumentPanel.style.display = "none";
-    if (instrumentPanelSavedLocked) renderer.domElement.requestPointerLock();
   }
 });
 
@@ -2177,13 +2071,6 @@ if (cameraTransition) {
     monitorNear = false;
   }
   monitorHint.style.display = monitorNear && !monitorZoomOpen ? "block" : "none";
-  const instrumentDistance = Math.hypot(
-    camera.position.x - 2.25,
-    camera.position.z - (-0.5)
-  );
-  nearInstrumentStation = instrumentDistance < 2.2 && !seated && !monitorZoomOpen && instrumentPanel.style.display !== "flex";
-  instrumentHint.style.display = nearInstrumentStation ? "block" : "none";
-
   // RILEVAMENTO VICINANZA SGABELLO
 const stoolDistance = Math.hypot(
   camera.position.x - (-1.1),
