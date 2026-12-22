@@ -665,7 +665,10 @@ patient.traverse((child) => {
     materials.forEach(material => {
       if (!material) return;
       if (material.color) material.color.setHex(tissueColor);
-      if ("roughness" in material) material.roughness = 0.72;
+      // La pelle deve avere una finitura più opaca per evitare riflessi plastici.
+      if ("roughness" in material) {
+        material.roughness = (name === "skin_1" || name.includes("skin")) ? 0.98 : 0.82;
+      }
       if ("metalness" in material) material.metalness = 0.0;
       // Una lieve componente emissiva aiuta a leggere i dettagli senza effetto neon.
       if (material.emissive) {
@@ -2364,7 +2367,7 @@ if(keys["KeyD"] && canMove(right))
   // Illuminazione più uniforme: riduce le zone sovraesposte sul modello anatomico.
   theatreAmbientLight.intensity = 0.08 + 0.66 * introEase;
   mainLight.intensity = 0.20 * Math.min(1, Math.max(0, (introProgress - 0.18) / 0.82));
-  surgicalLampLight.intensity = 1.15 * introEase;
+  surgicalLampLight.intensity = 0.95 * introEase;
   const statusLabel = document.querySelector(".cinematic-status b");
   if (statusLabel) {
     statusLabel.textContent = introProgress < 1 ? "LIGHTING UP" : "STANDBY";
