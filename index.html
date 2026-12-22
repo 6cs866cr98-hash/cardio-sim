@@ -610,6 +610,7 @@ function drawECG() {
   // Evita variazioni sub-pixel tra frame che fanno tremolare la traccia.
   const traceElapsed = Math.floor(elapsed * 70) / 70;
   let displayedQrsAxis = null;
+  let qrsAxisClass = "NON VALUTABILE";
 
   const rhythm = window.selectedECG || "Ritmo sinusale normale";
   const profile = ecgProfiles[rhythm];
@@ -1091,7 +1092,7 @@ if (profile) {
   };
   const qrsAxis = estimateQrsAxis();
   displayedQrsAxis = qrsAxis;
-  const qrsAxisClass = qrsAxis === null ? "NON VALUTABILE" :
+  qrsAxisClass = qrsAxis === null ? "NON VALUTABILE" :
     qrsAxis >= -30 && qrsAxis <= 90 ? "ASSE NORMALE" :
     qrsAxis < -30 && qrsAxis >= -90 ? "DEVIAZIONE SINISTRA" :
     qrsAxis > 90 && qrsAxis <= 180 ? "DEVIAZIONE DESTRA" :
