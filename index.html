@@ -413,6 +413,9 @@ button:hover { background: #0aa99a; }
 #anatomy-detail b { display:block; color:#71e2ce; font-size:13px; margin-bottom:4px; }
 #anatomy-detail .anatomy-info-label { display:block; margin-top:8px; color:#71e2ce; font-size:9px; font-weight:700; letter-spacing:1px; }
 #anatomy-detail .anatomy-info-text { margin-top:2px; color:#c4d6d8; }
+.anatomy-view-controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:11px; }
+.anatomy-view-controls button { padding:8px 9px; border:1px solid #71e2ce77; border-radius:5px; color:#dffbf5; background:#102a32; cursor:pointer; font:600 9px Arial,sans-serif; letter-spacing:.6px; }
+.anatomy-view-controls button:hover { background:#19434a; border-color:#71e2ce; }
 #anatomy-list { flex:1 1 auto; min-height:70px; }
 #anatomy-close { position:absolute; right:12px; top:11px; border:0; color:#dffbf5; background:transparent; font-size:20px; cursor:pointer; }
 #anatomy-restore { margin-top:10px; padding:8px 10px; border:1px solid #71e2ce77; border-radius:6px; color:#dffbf5; background:#102a32; cursor:pointer; font:600 10px Arial,sans-serif; letter-spacing:1px; }
@@ -795,6 +798,47 @@ function anatomyKnowledgeFor(raw) {
   if (/nerve|spinal_cord|cranial/.test(n)) return ["Struttura del sistema nervoso che trasmette o integra segnali nervosi.","Decorso o sede indicati dal nome anatomico.","Collega strutture periferiche e sistema nervoso centrale, secondo il tipo di nervo.","La funzione può essere sensitiva, motoria o autonomica."];
   return ["Struttura anatomica identificata nel modello 3D.","La sede è riconducibile al distretto indicato dal nome.","I rapporti anatomici specifici dipendono dalla struttura e dalla regione in cui si trova.","Questa scheda è una sintesi didattica: per i dettagli è utile consultare un atlante anatomico."];
 }
+function focusAnatomyMesh(mesh) {
+  if (!mesh || seated) return;
+  if (!anatomySavedCameraView) {
+    anatomySavedCameraView = {
+      position: camera.position.clone(),
+      quaternion: camera.quaternion.clone(),
+      up: camera.up.clone(),
+      yaw,
+      pitch,
+      wasLocked: locked
+    };
+  }
+  if (locked) document.exitPointerLock();
+  mesh.updateWorldMatrix(true, false);
+  const bounds = new THREE.Box3().setFromObject(mesh);
+  const sphere = new THREE.Sphere();
+  bounds.getBoundingSphere(sphere);
+  const center = sphere.center.clone();
+  const viewDirection = camera.position.clone().sub(center).normalize();
+  if (viewDirection.lengthSq() < 0.001) viewDirection.set(0, 0, 1);
+  const distance = Math.max(sphere.radius * 3.2, 1.15);
+  const targetPosition = center.clone().addScaledVector(viewDirection, distance);
+  const targetCamera = camera.clone();
+  targetCamera.position.copy(targetPosition);
+  targetCamera.up.set(0, 1, 0);
+  targetCamera.lookAt(center);
+  camera.up.set(0, 1, 0);
+  animateCameraTo(targetPosition, targetCamera.quaternion, 850);
+}
+function restoreAnatomyCameraView() {
+  if (!anatomySavedCameraView) return;
+  const saved = anatomySavedCameraView;
+  anatomySavedCameraView = null;
+  camera.up.copy(saved.up);
+  animateCameraTo(saved.position, saved.quaternion, 850, () => {
+    camera.up.copy(saved.up);
+    yaw = saved.yaw;
+    pitch = saved.pitch;
+    if (saved.wasLocked) renderer.domElement.requestPointerLock();
+  });
+}
 function renderAnatomyDetail(mesh) {
   const detail = document.getElementById("anatomy-detail");
   const name = mesh.name || "Struttura senza nome";
@@ -822,6 +866,22 @@ function renderAnatomyDetail(mesh) {
   note.style.fontStyle = "italic";
   note.textContent = "Contenuto a scopo didattico; il modello è una rappresentazione semplificata.";
   detail.appendChild(note);
+  const controls = document.createElement("div");
+  controls.className = "anatomy-view-controls";
+  const focusButton = document.createElement("button");
+  focusButton.type = "button";
+  focusButton.textContent = "INQUADRA STRUTTURA";
+  focusButton.disabled = seated;
+  focusButton.addEventListener("click", () => focusAnatomyMesh(mesh));
+  controls.appendChild(focusButton);
+  if (anatomySavedCameraView) {
+    const restoreButton = document.createElement("button");
+    restoreButton.type = "button";
+    restoreButton.textContent = "RIPRISTINA VISTA";
+    restoreButton.addEventListener("click", restoreAnatomyCameraView);
+    controls.appendChild(restoreButton);
+  }
+  detail.appendChild(controls);
 }
 function anatomyCategory(raw) {
   const n = String(raw).toLowerCase();
@@ -845,6 +905,7 @@ function anatomyCategory(raw) {
 
 let activeAnatomyMesh = null;
 let activeAnatomyMaterialState = null;
+let anatomySavedCameraView = null;
 const anatomyLauncher = document.createElement("button");
 anatomyLauncher.id = "anatomy-launcher";
 anatomyLauncher.textContent = "H  ·  ESPLORA ANATOMIA";
@@ -916,6 +977,7 @@ function restoreAnatomyVisibility() {
   renderAnatomySystems();
 }
 function restoreAnatomyView() {
+  restoreAnatomyCameraView();
   restoreAnatomyHighlight();
   restoreAnatomyOpacity();
   restoreAnatomyVisibility();
