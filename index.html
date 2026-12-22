@@ -923,6 +923,46 @@ function drawECG(timestamp = performance.now()) {
   }
   lastEcgDrawTime = timestamp;
   const now = performance.now();
+
+  // AVVIO DEL MONITOR: schermata di boot prima della traccia ECG.
+  const monitorBootElapsed = now - introStartedAt;
+  if (monitorBootElapsed < 2600) {
+    const bootProgress = Math.max(0, Math.min(1, monitorBootElapsed / 2600));
+    ctx.fillStyle = "#050d13";
+    ctx.fillRect(0, 0, 1024, 600);
+    ctx.strokeStyle = "#173b3d";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(24, 24, 976, 552);
+    ctx.fillStyle = "#43e6ce";
+    ctx.font = "bold 28px Arial";
+    ctx.fillText("CARDIO-SIM", 58, 100);
+    ctx.fillStyle = "#8da6ad";
+    ctx.font = "16px Arial";
+    ctx.fillText("MULTIPARAMETER MONITOR", 60, 132);
+    ctx.fillStyle = "#d5e5e8";
+    ctx.font = "bold 19px Arial";
+    ctx.fillText("SYSTEM INITIALIZATION", 60, 250);
+    ctx.fillStyle = "#66828b";
+    ctx.font = "15px Arial";
+    ctx.fillText("Loading cardiac monitoring interface...", 60, 282);
+    ctx.strokeStyle = "#244348";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(60, 325, 880, 12);
+    ctx.fillStyle = "#43e6ce";
+    ctx.fillRect(60, 325, 880 * bootProgress, 12);
+    ctx.fillStyle = "#8da6ad";
+    ctx.font = "13px Arial";
+    ctx.fillText(Math.round(bootProgress * 100) + "%", 60, 370);
+    ctx.fillStyle = "#43e6ce";
+    ctx.font = "14px Arial";
+    ctx.fillText("SELF-CHECK IN PROGRESS", 60, 520);
+    ctx.fillStyle = "#66828b";
+    ctx.fillText("EDUCATIONAL SIMULATION · NOT FOR CLINICAL USE", 60, 548);
+    texture.needsUpdate = true;
+    requestAnimationFrame(drawECG);
+    return;
+  }
+
   const elapsed = (now - ecgStartTime) / 1000;
   // Allinea lo scorrimento alla griglia orizzontale: 70 px/s = 1 px per step.
   // Evita variazioni sub-pixel tra frame che fanno tremolare la traccia.
