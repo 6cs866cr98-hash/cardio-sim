@@ -151,6 +151,168 @@ button:hover { background: #0aa99a; }
   #specialty-grid .specialty-card { min-height:105px; }
 }
 
+
+/* CINEMATIC MAIN MENU */
+#start {
+  align-items: stretch;
+  justify-content: center;
+  text-align: left;
+  padding: clamp(24px, 6vw, 88px);
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(3,10,16,.94) 0%, rgba(3,10,16,.78) 38%, rgba(3,10,16,.22) 78%, rgba(3,10,16,.35) 100%),
+    linear-gradient(0deg, rgba(2,8,13,.76), transparent 42%, rgba(2,8,13,.24));
+  animation: menuFadeIn 1.15s ease both;
+}
+#start::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 68% 48%, transparent 0%, rgba(1,7,12,.08) 42%, rgba(1,7,12,.48) 100%);
+}
+#start::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #65d8d0 30%, #65d8d0 70%, transparent);
+  opacity: .7;
+  transform-origin: left;
+  animation: menuLineIn 1.5s .25s ease both;
+}
+.start-shell {
+  position: relative;
+  z-index: 1;
+  width: min(620px, 100%);
+  margin: 0 auto 0 2vw;
+  padding: clamp(18px, 3vw, 38px) 0;
+  animation: menuContentIn 1s .12s cubic-bezier(.2,.8,.2,1) both;
+}
+.start-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #a7c3ca;
+  font-size: 10px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+}
+.start-kicker::before {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: #68d7d0;
+  box-shadow: 0 0 12px #68d7d0;
+}
+#start h2 {
+  margin: 17px 0 5px;
+  color: #f2f7f8;
+  font-size: clamp(48px, 7vw, 82px);
+  line-height: .98;
+  letter-spacing: clamp(5px, 1.2vw, 13px);
+  font-weight: 800;
+  text-shadow: 0 8px 36px rgba(0,0,0,.65);
+}
+.start-intro {
+  margin: 13px 0 34px;
+  color: #a9c1c8;
+  font-size: 11px;
+  letter-spacing: 3px;
+  line-height: 1.8;
+}
+.main-menu-buttons {
+  align-items: stretch;
+  width: min(360px, 100%);
+  gap: 8px;
+  margin: 0 0 26px;
+}
+.main-menu-button {
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  padding: 16px 22px;
+  border-radius: 2px;
+  background: rgba(8,22,30,.56);
+  border: 1px solid rgba(151,190,199,.23);
+  border-left: 2px solid rgba(151,190,199,.35);
+  color: #dce8eb;
+  font-size: 11px;
+  letter-spacing: 3px;
+  transition: background .25s, border-color .25s, transform .25s, padding .25s;
+}
+.main-menu-button:hover {
+  background: rgba(25,62,70,.8);
+  border-color: rgba(103,218,210,.8);
+  border-left-color: #69d9d1;
+  padding-left: 29px;
+  transform: translateX(4px);
+}
+.main-menu-button.primary {
+  background: linear-gradient(100deg, rgba(17,107,105,.92), rgba(11,54,62,.82));
+  border: 1px solid rgba(105,225,216,.75);
+  border-left: 3px solid #78e2d9;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.22), inset 0 0 24px rgba(75,200,190,.08);
+}
+.main-menu-button.primary::after {
+  content: "→";
+  float: right;
+  color: #9ff5ec;
+  font-size: 18px;
+  line-height: 12px;
+}
+.menu-version {
+  color: #819ba3;
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+}
+#message {
+  margin-top: 18px;
+  color: #8da7ae;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+#specialty-grid { gap: 10px; }
+#specialty-grid .specialty-card {
+  background: rgba(9,25,33,.82);
+  border-radius: 2px;
+  border-color: rgba(151,190,199,.3);
+  min-height: 138px;
+}
+#specialty-grid .specialty-card:hover,
+#specialty-grid .specialty-card.selected {
+  background: rgba(13,66,67,.88);
+  border-color: #6bded4;
+}
+.specialty-number { letter-spacing: 3px; }
+.specialty-card strong { color: #f1f7f8; }
+.specialty-card small { color: #a9c1c8; }
+#specialty-description { color: #a9d8d5; }
+.secondary-menu-button, #enter {
+  border-radius: 2px;
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+.info-view h3 { color: #8ce5dc; }
+#info-content {
+  background: rgba(9,25,33,.88);
+  border-radius: 2px;
+  border-color: rgba(151,190,199,.3);
+}
+@keyframes menuFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menuContentIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes menuLineIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 620px) {
+  #start { padding: 22px; }
+  .start-shell { margin: auto; }
+  #start h2 { font-size: 48px; }
+  .start-intro { margin-bottom: 22px; }
+  .main-menu-buttons { width: 100%; }
+}
+
 </style>
 </head>
 
