@@ -929,7 +929,7 @@ document.body.appendChild(anatomyLauncher);
 
 const anatomyPanel = document.createElement("section");
 anatomyPanel.id = "anatomy-panel";
-anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><div id="anatomy-section-controls"><div class="section-title">SEZIONE ANATOMICA</div><div class="section-row"><label for="anatomy-section-axis">Piano</label><select id="anatomy-section-axis"><option value="x">Sagittale · X</option><option value="y">Trasversale · Y</option><option value="z">Frontale · Z</option></select><button id="anatomy-section-toggle" type="button" aria-pressed="false">ATTIVA</button></div><input id="anatomy-section-position" type="range" min="0" max="1000" value="500"><div class="section-row"><span id="anatomy-section-value">Centro</span><button id="anatomy-section-invert" type="button">INVERTI LATO</button><button id="anatomy-section-reset" type="button">RESET</button></div><p>Il piano nasconde progressivamente una metà del modello per esplorarne l’interno. Non genera superfici di taglio chiuse.</p></div><div id="anatomy-systems" aria-label="Filtri dei sistemi anatomici"></div><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
+anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><div id="anatomy-section-controls"><div class="section-title">SEZIONE ANATOMICA</div><div class="section-row"><label for="anatomy-section-axis">Piano</label><select id="anatomy-section-axis"><option value="x">Sagittale · X</option><option value="y">Trasversale · Y</option><option value="z">Rimuovi parte anteriore · Z</option></select><button id="anatomy-section-toggle" type="button" aria-pressed="false">ATTIVA</button></div><input id="anatomy-section-position" type="range" min="0" max="1000" value="500"><div class="section-row"><span id="anatomy-section-value">Centro</span><button id="anatomy-section-invert" type="button">INVERTI LATO</button><button id="anatomy-section-reset" type="button">RESET</button></div><p>In modalità “Rimuovi parte anteriore”, lo slider elimina progressivamente la parte davanti del paziente per esporre gli organi. Gli altri piani dividono il modello lungo gli assi anatomici. Non vengono generate superfici di taglio chiuse.</p></div><div id="anatomy-systems" aria-label="Filtri dei sistemi anatomici"></div><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
 document.body.appendChild(anatomyPanel);
 
 const anatomyOriginalVisibility = new Map(anatomyMeshes.map(mesh => [mesh.uuid, mesh.visible]));
@@ -970,7 +970,7 @@ const anatomySectionToggle = document.getElementById("anatomy-section-toggle");
 const anatomySectionValue = document.getElementById("anatomy-section-value");
 const anatomySectionInvert = document.getElementById("anatomy-section-invert");
 const anatomySectionReset = document.getElementById("anatomy-section-reset");
-const anatomySectionAxisVector = { x: new THREE.Vector3(-1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,1) };
+const anatomySectionAxisVector = { x: new THREE.Vector3(-1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,-1) };
 anatomySectionBounds = new THREE.Box3().setFromObject(patient);
 function updateAnatomySectionPlane() {
   const axis = anatomySectionAxis.value;
@@ -978,7 +978,7 @@ function updateAnatomySectionPlane() {
   const max = anatomySectionBounds.max[axis];
   const t = Number(anatomySectionSlider.value) / 1000;
   // La sezione trasversale scorre dall'alto verso il basso.
-  const coordinate = (axis === "x" || axis === "y") ? max - (max - min) * t : min + (max - min) * t;
+  const coordinate = max - (max - min) * t;
   const normal = anatomySectionAxisVector[axis].clone();
   if (anatomySectionInverted) normal.negate();
   anatomySectionPlane.normal.copy(normal);
@@ -996,8 +996,8 @@ function updateAnatomySectionPlane() {
 function resetAnatomySection() {
   anatomySectionEnabled = false;
   anatomySectionInverted = false;
-  anatomySectionAxis.value = "x";
-  anatomySectionSlider.value = "500";
+  anatomySectionAxis.value = "z";
+  anatomySectionSlider.value = "0";
   anatomySectionToggle.textContent = "ATTIVA";
   anatomySectionToggle.setAttribute("aria-pressed", "false");
   anatomySectionInvert.textContent = "INVERTI LATO";
