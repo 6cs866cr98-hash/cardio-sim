@@ -2166,17 +2166,31 @@ const specialtyInfo = {
 };
 window.selectedSpecialty = "cardiac";
 let activeBackdropLayer = "backdrop-a";
+let backdropRequestId = 0;
 function updateSpecialtyBackdrop(key) {
   const info = specialtyInfo[key];
   if (!info || !info.image) return;
-  const nextId = activeBackdropLayer === "backdrop-a" ? "backdrop-b" : "backdrop-a";
-  const current = document.getElementById(activeBackdropLayer);
-  const next = document.getElementById(nextId);
-  if (!current || !next) return;
-  next.style.backgroundImage = 'url("' + info.image + '")';
-  next.classList.add("active");
-  current.classList.remove("active");
-  activeBackdropLayer = nextId;
+
+  // Carica la nuova immagine fuori dallo sfondo visibile.
+  // La dissolvenza parte solo quando il file è pronto.
+  const requestId = ++backdropRequestId;
+  const preload = new Image();
+  preload.onload = () => {
+    // Ignora caricamenti precedenti se nel frattempo è stata scelta
+    // un'altra specialità.
+    if (requestId !== backdropRequestId) return;
+
+    const nextId = activeBackdropLayer === "backdrop-a" ? "backdrop-b" : "backdrop-a";
+    const current = document.getElementById(activeBackdropLayer);
+    const next = document.getElementById(nextId);
+    if (!current || !next) return;
+
+    next.style.backgroundImage = 'url("' + info.image + '")';
+    next.classList.add("active");
+    current.classList.remove("active");
+    activeBackdropLayer = nextId;
+  };
+  preload.src = info.image;
 }
 
 function showMenuView(view) {
