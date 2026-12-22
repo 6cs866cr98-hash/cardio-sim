@@ -112,6 +112,28 @@ button:hover { background: #0aa99a; }
   font-size: 13px;
 }
 
+.start-shell { width:min(760px,100%); }
+.start-kicker { color:#7f9ba5; font-size:11px; letter-spacing:4px; font-weight:bold; }
+#start h2 { margin:12px 0 8px; }
+.start-intro { color:#c0d0d5; margin:0 0 24px; }
+#specialty-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; width:100%; }
+#specialty-grid .specialty-card {
+  min-height:150px; padding:18px 14px; text-align:left; display:flex;
+  flex-direction:column; gap:12px; background:#102630; border:1px solid #34515f;
+  border-radius:12px; transition:border-color .15s,background .15s;
+}
+#specialty-grid .specialty-card:hover { background:#173b43; border-color:#43e6ce; }
+#specialty-grid .specialty-card.selected { background:#123b3b; border:2px solid #43e6ce; }
+.specialty-number { color:#43e6ce; font-size:11px; letter-spacing:2px; }
+.specialty-card strong { font-size:16px; }
+.specialty-card small { color:#a7c3ca; font-size:12px; line-height:1.5; }
+#specialty-description { min-height:20px; margin:18px 0; color:#43e6ce; font-size:13px; }
+#enter { min-width:260px; }
+@media (max-width:620px) {
+  #specialty-grid { grid-template-columns:1fr; }
+  #specialty-grid .specialty-card { min-height:105px; }
+}
+
 </style>
 </head>
 
@@ -138,10 +160,31 @@ button:hover { background: #0aa99a; }
 </div>
 
 <div id="start">
-  <h2>CARDIO-SIM</h2>
-  <p>Benvenuto nella sala operatoria.</p>
-  <button id="enter">ENTRA IN SALA OPERATORIA</button>
-  <div id="message">Simulazione didattica 3D</div>
+  <div class="start-shell">
+    <div class="start-kicker">MEDICAL SURGERY SIMULATOR</div>
+    <h2>CARDIO-SIM</h2>
+    <p class="start-intro">Seleziona la specialità da esplorare</p>
+    <div id="specialty-grid">
+      <button class="specialty-card selected" data-specialty="cardiac" onclick="selectSpecialty('cardiac')">
+        <span class="specialty-number">01</span>
+        <strong>Cardiochirurgia</strong>
+        <small>Cuore · Valvole · Aorta · Coronarie</small>
+      </button>
+      <button class="specialty-card" data-specialty="thoracic" onclick="selectSpecialty('thoracic')">
+        <span class="specialty-number">02</span>
+        <strong>Chirurgia toracica</strong>
+        <small>Polmoni · Pleura · Mediastino</small>
+      </button>
+      <button class="specialty-card" data-specialty="vascular" onclick="selectSpecialty('vascular')">
+        <span class="specialty-number">03</span>
+        <strong>Chirurgia vascolare</strong>
+        <small>Arterie · Vene · Aorta</small>
+      </button>
+    </div>
+    <div id="specialty-description">Percorsi di chirurgia del cuore e dei grandi vasi.</div>
+    <button id="enter">ENTRA IN CARDIOCHIRURGIA</button>
+    <div id="message">Simulazione didattica 3D · Ambiente in sviluppo</div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -1751,6 +1794,40 @@ window.addEventListener("resize",()=>{
   }
 
 
+</script>
+
+<script>
+const specialtyInfo = {
+  cardiac: {
+    title: "CARDIOCHIRURGIA",
+    button: "ENTRA IN CARDIOCHIRURGIA",
+    description: "Percorsi di chirurgia del cuore e dei grandi vasi."
+  },
+  thoracic: {
+    title: "CHIRURGIA TORACICA",
+    button: "ENTRA IN CHIRURGIA TORACICA",
+    description: "Percorsi dedicati a polmoni, pleura e mediastino."
+  },
+  vascular: {
+    title: "CHIRURGIA VASCOLARE",
+    button: "ENTRA IN CHIRURGIA VASCOLARE",
+    description: "Percorsi dedicati ad arterie, vene e aorta."
+  }
+};
+window.selectedSpecialty = "cardiac";
+function selectSpecialty(key) {
+  const info = specialtyInfo[key];
+  if (!info) return;
+  window.selectedSpecialty = key;
+  document.querySelectorAll(".specialty-card").forEach(card => {
+    card.classList.toggle("selected", card.dataset.specialty === key);
+  });
+  document.getElementById("specialty-description").textContent = info.description;
+  document.getElementById("enter").textContent = info.button;
+  const subtitle = document.querySelector("#top small");
+  if (subtitle) subtitle.textContent = info.title + " · 3D SIMULATION";
+}
+selectSpecialty("cardiac");
 </script>
 
 <!-- MENU ECG LIBRARY -->
