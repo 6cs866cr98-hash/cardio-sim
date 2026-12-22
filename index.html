@@ -154,6 +154,8 @@ if (!window.THREE) {
 } else {
 
 const scene = new THREE.Scene();
+let patientTriangleCount = 0;
+let theatreTriangleCount = 0;
 scene.background = new THREE.Color(0x9aaeb5);
 scene.fog = new THREE.Fog(0x9aaeb5, 15, 32);
 
@@ -297,6 +299,12 @@ patient.traverse((child) => {
     child.material.color.set(0xd9a982);
   }
 
+  if (child.visible && child.geometry) {
+    const geometry = child.geometry;
+    patientTriangleCount += geometry.index
+      ? geometry.index.count / 3
+      : (geometry.attributes.position?.count || 0) / 3;
+  }
   child.material.needsUpdate = true;
 });
 
@@ -420,6 +428,14 @@ theatreLoader.load(
     child.name === "Table_ArmBracket_R"
   ) {
     child.visible = false;
+  }
+});
+    theatre.traverse((child) => {
+  if (child.isMesh && child.visible && child.geometry) {
+    const geometry = child.geometry;
+    theatreTriangleCount += geometry.index
+      ? geometry.index.count / 3
+      : (geometry.attributes.position?.count || 0) / 3;
   }
 });
     theatre.traverse((child) => {
@@ -1623,7 +1639,9 @@ function animate(){
     fpsCounter.textContent =
       "FPS SCENA: " + fpsValue +
       " | DRAW CALLS: " + renderCalls +
-      " | TRIANGOLI: " + renderTriangles;
+      " | TRI: " + renderTriangles +
+      " (SALA: " + Math.round(theatreTriangleCount) +
+      " / PAZIENTE: " + Math.round(patientTriangleCount) + ")";
     fpsFrameCount = 0;
     fpsLastSample = frameNow;
   }
