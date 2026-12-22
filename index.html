@@ -846,6 +846,43 @@ if (profile) {
     return wave * Math.cos(angle - frontalAxis);
   };
 
+  // Nei blocchi di branca, separa didatticamente le forze iniziali
+  // dalle forze terminali del QRS nel piano frontale.
+  const limbLeadECGValue = (rawWave, time, name) => {
+    if (profile.type !== "rbbb" && profile.type !== "lbbb") {
+      return limbLeadValue(rawWave, name);
+    }
+    const p = phaseAt(time, cycle);
+    const leadAngle = limbLeadAngles[name] * Math.PI / 180;
+    const project = (amplitude, axis) =>
+      amplitude * Math.cos(leadAngle - axis * Math.PI / 180);
+
+    let originalQRS;
+    let replacementQRS;
+    if (profile.type === "rbbb") {
+      originalQRS =
+        gaussian(p, 0.295, 0.022, -0.20) +
+        gaussian(p, 0.34, 0.027, 0.72) +
+        gaussian(p, 0.40, 0.018, -0.28) +
+        gaussian(p, 0.47, 0.020, 0.48);
+      replacementQRS =
+        project(-0.16, 60) * gaussian(p, 0.295, 0.022, 1) +
+        project(0.72, 60) * gaussian(p, 0.34, 0.027, 1) +
+        project(-0.25, 60) * gaussian(p, 0.40, 0.018, 1) +
+        project(0.48, 180) * gaussian(p, 0.47, 0.020, 1);
+    } else {
+      originalQRS =
+        gaussian(p, 0.31, 0.045, -0.12) +
+        gaussian(p, 0.39, 0.055, 0.82) +
+        gaussian(p, 0.49, 0.045, -0.18);
+      replacementQRS =
+        project(-0.12, 15) * gaussian(p, 0.31, 0.045, 1) +
+        project(0.82, 15) * gaussian(p, 0.39, 0.055, 1) +
+        project(-0.18, 15) * gaussian(p, 0.49, 0.045, 1);
+    }
+    return limbLeadValue(rawWave - originalQRS, name) + replacementQRS;
+  };
+
   // Progressione precordiale didattica per il ritmo sinusale:
   // sostituisce il QRS comune con morfologie R/S differenti da V1 a V6.
   // Non pretende di simulare un modello cardiaco tridimensionale.
@@ -968,7 +1005,7 @@ if (profile) {
       const t = elapsed + px / 70;
       const rawWave = sampleECG(t);
       const wave = lead.kind === "limb"
-        ? limbLeadValue(rawWave, lead.name)
+        ? limbLeadECGValue(rawWave, t, lead.name)
         : precordialLeadValue(rawWave, t, lead);
       const y = baseline - wave * leadAmplitude;
       if (px === 0) ctx.moveTo(left + px, y);
@@ -988,7 +1025,7 @@ if (profile) {
   ctx.beginPath();
   for (let px = 0; px < gridRight; px++) {
     const t = elapsed + px / 70;
-    const wave = limbLeadValue(sampleECG(t), "II");
+    const wave = limbLeadECGValue(sampleECG(t), t, "II");
     const y = rhythmBaseline - wave * leadAmplitude;
     if (px === 0) ctx.moveTo(px, y);
     else ctx.lineTo(px, y);
