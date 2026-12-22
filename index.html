@@ -402,6 +402,14 @@ button:hover { background: #0aa99a; }
 #anatomy-panel header strong { color:#71e2ce; font-size:12px; letter-spacing:2px; }
 #anatomy-panel header p { margin:7px 0 0; color:#a9c1c5; font-size:11px; line-height:1.5; }
 #anatomy-systems { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 10px; }
+#anatomy-section-controls { margin:0 12px 10px; padding:10px; border:1px solid #71e2ce55; border-radius:7px; background:#0b2029; flex:0 0 auto; }
+.section-title { color:#71e2ce; font-size:10px; font-weight:700; letter-spacing:1.3px; margin-bottom:8px; }
+.section-row { display:flex; align-items:center; gap:6px; margin:5px 0; color:#bcd1d2; font-size:10px; }
+.section-row select { min-width:0; flex:1; padding:6px; color:#e8f4f3; background:#102630; border:1px solid #45616a; border-radius:4px; font-size:10px; }
+.section-row button { padding:6px 7px; color:#dffbf5; background:#102a32; border:1px solid #71e2ce66; border-radius:4px; cursor:pointer; font:600 9px Arial,sans-serif; }
+#anatomy-section-position { width:100%; accent-color:#71e2ce; margin:4px 0; }
+#anatomy-section-controls p { margin:6px 0 0; color:#8faeb3; font-size:9px; line-height:1.4; }
+
 .anatomy-system { padding:7px 9px; border:1px solid #45616a; border-radius:6px; color:#c8dddd; background:#102630; cursor:pointer; font:600 9px Arial,sans-serif; letter-spacing:.5px; }
 .anatomy-system.active { border-color:#71e2ce; color:#071923; background:#71e2ce; }
 .anatomy-system.off { opacity:.48; text-decoration:line-through; }
@@ -528,6 +536,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: "high-performance"
 });
 
+renderer.localClippingEnabled = true;
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(0.7);
 renderer.shadowMap.enabled = false;
@@ -920,7 +929,7 @@ document.body.appendChild(anatomyLauncher);
 
 const anatomyPanel = document.createElement("section");
 anatomyPanel.id = "anatomy-panel";
-anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><div id="anatomy-systems" aria-label="Filtri dei sistemi anatomici"></div><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
+anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><div id="anatomy-section-controls"><div class="section-title">SEZIONE ANATOMICA</div><div class="section-row"><label for="anatomy-section-axis">Piano</label><select id="anatomy-section-axis"><option value="x">Sagittale · X</option><option value="y">Trasversale · Y</option><option value="z">Frontale · Z</option></select><button id="anatomy-section-toggle" type="button" aria-pressed="false">ATTIVA</button></div><input id="anatomy-section-position" type="range" min="0" max="1000" value="500"><div class="section-row"><span id="anatomy-section-value">Centro</span><button id="anatomy-section-invert" type="button">INVERTI LATO</button><button id="anatomy-section-reset" type="button">RESET</button></div><p>Il piano nasconde progressivamente una metà del modello per esplorarne l’interno. Non genera superfici di taglio chiuse.</p></div><div id="anatomy-systems" aria-label="Filtri dei sistemi anatomici"></div><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
 document.body.appendChild(anatomyPanel);
 
 const anatomyOriginalVisibility = new Map(anatomyMeshes.map(mesh => [mesh.uuid, mesh.visible]));
@@ -949,6 +958,65 @@ anatomyMeshes.forEach(mesh => {
     depthWrite: mat.depthWrite
   }) : null));
 });
+
+// PIANO DI SEZIONE ANATOMICA: clipping condiviso su tutte le mesh del paziente.
+const anatomySectionPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+let anatomySectionEnabled = false;
+let anatomySectionInverted = false;
+let anatomySectionBounds = null;
+const anatomySectionAxis = document.getElementById("anatomy-section-axis");
+const anatomySectionSlider = document.getElementById("anatomy-section-position");
+const anatomySectionToggle = document.getElementById("anatomy-section-toggle");
+const anatomySectionValue = document.getElementById("anatomy-section-value");
+const anatomySectionInvert = document.getElementById("anatomy-section-invert");
+const anatomySectionReset = document.getElementById("anatomy-section-reset");
+const anatomySectionAxisVector = { x: new THREE.Vector3(1,0,0), y: new THREE.Vector3(0,1,0), z: new THREE.Vector3(0,0,1) };
+anatomySectionBounds = new THREE.Box3().setFromObject(patient);
+function updateAnatomySectionPlane() {
+  const axis = anatomySectionAxis.value;
+  const min = anatomySectionBounds.min[axis];
+  const max = anatomySectionBounds.max[axis];
+  const t = Number(anatomySectionSlider.value) / 1000;
+  const coordinate = min + (max - min) * t;
+  const normal = anatomySectionAxisVector[axis].clone();
+  if (anatomySectionInverted) normal.negate();
+  anatomySectionPlane.normal.copy(normal);
+  anatomySectionPlane.constant = -coordinate * (anatomySectionInverted ? -1 : 1);
+  anatomySectionValue.textContent = coordinate.toFixed(2) + " · " + axis.toUpperCase();
+  anatomyMeshes.forEach(mesh => {
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach(mat => {
+      if (!mat) return;
+      mat.clippingPlanes = anatomySectionEnabled ? [anatomySectionPlane] : [];
+      mat.needsUpdate = true;
+    });
+  });
+}
+function resetAnatomySection() {
+  anatomySectionEnabled = false;
+  anatomySectionInverted = false;
+  anatomySectionAxis.value = "x";
+  anatomySectionSlider.value = "500";
+  anatomySectionToggle.textContent = "ATTIVA";
+  anatomySectionToggle.setAttribute("aria-pressed", "false");
+  anatomySectionInvert.textContent = "INVERTI LATO";
+  updateAnatomySectionPlane();
+}
+anatomySectionAxis.addEventListener("change", updateAnatomySectionPlane);
+anatomySectionSlider.addEventListener("input", updateAnatomySectionPlane);
+anatomySectionToggle.addEventListener("click", () => {
+  anatomySectionEnabled = !anatomySectionEnabled;
+  anatomySectionToggle.textContent = anatomySectionEnabled ? "DISATTIVA" : "ATTIVA";
+  anatomySectionToggle.setAttribute("aria-pressed", String(anatomySectionEnabled));
+  updateAnatomySectionPlane();
+});
+anatomySectionInvert.addEventListener("click", () => {
+  anatomySectionInverted = !anatomySectionInverted;
+  anatomySectionInvert.textContent = anatomySectionInverted ? "LATO INVERSO ✓" : "INVERTI LATO";
+  updateAnatomySectionPlane();
+});
+anatomySectionReset.addEventListener("click", resetAnatomySection);
+updateAnatomySectionPlane();
 
 function restoreAnatomyHighlight() {
   if (!activeAnatomyMesh || !activeAnatomyMaterialState) return;
@@ -984,6 +1052,7 @@ function restoreAnatomyVisibility() {
   renderAnatomySystems();
 }
 function restoreAnatomyView() {
+  resetAnatomySection();
   restoreAnatomyCameraView();
   restoreAnatomyHighlight();
   restoreAnatomyOpacity();
