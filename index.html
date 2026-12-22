@@ -617,26 +617,43 @@ function drawECG() {
 
   // INTESTAZIONE
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 30px Arial";
-  ctx.fillText("CARDIO-SIM MONITOR", 25, 45);
+  ctx.font = "bold 21px Arial";
+  ctx.fillText("CARDIO-SIM · ECG 12 DERIVAZIONI", 20, 35);
   ctx.fillStyle = "#8da6ad";
-  ctx.font = "14px Arial";
-  ctx.fillText("25 mm/s   |   10 mm/mV", 485, 45);
+  ctx.font = "13px Arial";
+  ctx.fillText("Visualizzazione didattica · velocità e ampiezza schematiche", 20, 62);
 
   
 if (profile) {
   ctx.fillStyle = "#00ff88";
-  ctx.font = "bold 34px Arial";
-  ctx.fillText(rhythm.toUpperCase(), 30, 65);
+  ctx.font = "bold 13px Arial";
+  ctx.fillText(rhythm.toUpperCase(), 20, 83);
 
   ctx.strokeStyle = "#00ff88";
   ctx.lineWidth = 3;
   ctx.beginPath();
 
-  for (let x = 0; x < 700; x++) {
-    const t = x / 700 * 4 + elapsed;
-    let wave = 0;
+  // Generatore condiviso: ogni derivazione usa la stessa attività cardiaca
+  // con una proiezione didattica diversa (ampiezza e polarità).
+  const gaussian = (value, center, width, amplitude) =>
+    amplitude * Math.exp(-0.5 * Math.pow((value - center) / width, 2));
+  const bpm = Math.max(1, profile.bpm || vitals.hr || 72);
+  const cycle = 60 / bpm;
+  const phaseAt = (time, period) => ((time % period) + period) % period / period;
+  const normalComplex = (p, options = {}) => {
+    const qrsWidth = options.qrsWidth || 0.012;
+    const rAmp = options.rAmp === undefined ? 1 : options.rAmp;
+    let v = 0;
+    if (options.p !== false) v += gaussian(p, 0.17, 0.027, options.pAmp || 0.12);
+    v += gaussian(p, 0.295, qrsWidth, options.qAmp === undefined ? -0.15 : options.qAmp);
+    v += gaussian(p, 0.320, qrsWidth * 1.15, rAmp);
+    v += gaussian(p, 0.350, qrsWidth * 1.35, options.sAmp === undefined ? -0.25 : options.sAmp);
+    if (options.t !== false) v += gaussian(p, options.tCenter || 0.57, options.tWidth || 0.065, options.tAmp === undefined ? 0.30 : options.tAmp);
+    return v;
+  };
 
+  function sampleECG(t) {
+    let wave = 0;
     // GENERATORE DI MORFOLOGIE ECG DIDATTICHE
     const gaussian = (value, center, width, amplitude) =>
       amplitude * Math.exp(-0.5 * Math.pow((value - center) / width, 2));
@@ -826,13 +843,66 @@ if (profile) {
       wave = normalComplex(p);
     }
 
-    const y = 340 - wave * 70;
 
-    if (x === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+    return wave;
   }
 
-  ctx.stroke();
+  const leadLayout = [
+    { name: "I",    gain: 0.82, polarity: 1.00 },
+    { name: "aVR",  gain: 0.72, polarity: -0.82 },
+    { name: "V1",   gain: 0.72, polarity: -0.62 },
+    { name: "V4",   gain: 1.00, polarity: 1.00 },
+    { name: "II",   gain: 1.00, polarity: 1.00 },
+    { name: "aVL",  gain: 0.62, polarity: 0.72 },
+    { name: "V2",   gain: 0.82, polarity: -0.18 },
+    { name: "V5",   gain: 0.96, polarity: 0.96 },
+    { name: "III",  gain: 0.78, polarity: 0.82 },
+    { name: "aVF",  gain: 0.88, polarity: 0.96 },
+    { name: "V3",   gain: 0.92, polarity: 0.55 },
+    { name: "V6",   gain: 0.86, polarity: 0.90 }
+  ];
+  const cellWidth = 175;
+  const rowHeight = (gridBottom - gridTop) / 3;
+  const leadAmplitude = 43;
+
+  ctx.strokeStyle = "#365b58";
+  ctx.lineWidth = 1.2;
+  for (let col = 1; col < 4; col++) {
+    ctx.beginPath();
+    ctx.moveTo(col * cellWidth, gridTop);
+    ctx.lineTo(col * cellWidth, gridBottom);
+    ctx.stroke();
+  }
+  for (let row = 1; row < 3; row++) {
+    ctx.beginPath();
+    ctx.moveTo(gridLeft, gridTop + row * rowHeight);
+    ctx.lineTo(gridRight, gridTop + row * rowHeight);
+    ctx.stroke();
+  }
+
+  leadLayout.forEach((lead, index) => {
+    const col = index % 4;
+    const row = Math.floor(index / 4);
+    const left = col * cellWidth;
+    const top = gridTop + row * rowHeight;
+    const baseline = top + rowHeight * 0.57;
+
+    ctx.fillStyle = "#d7f4ed";
+    ctx.font = "bold 17px Arial";
+    ctx.fillText(lead.name, left + 8, top + 22);
+
+    ctx.strokeStyle = "#00ff88";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let px = 0; px < cellWidth; px++) {
+      const t = elapsed + (px / cellWidth) * 1.05;
+      const wave = sampleECG(t) * lead.gain * lead.polarity;
+      const y = baseline - wave * leadAmplitude;
+      if (px === 0) ctx.moveTo(left + px, y);
+      else ctx.lineTo(left + px, y);
+    }
+    ctx.stroke();
+  });
 
 } else {
   ctx.fillStyle = "#ffcc44";
