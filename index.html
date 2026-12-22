@@ -586,21 +586,32 @@ function drawECG() {
   ctx.fillStyle = "#071016";
   ctx.fillRect(0, 0, 1024, 600);
 
-  // GRIGLIA ECG
-  ctx.strokeStyle = "#18302e";
-  ctx.lineWidth = 1;
+  // GRIGLIA ECG: quadretti fini e linee principali
+  // Scala grafica didattica: 25 mm/s e 10 mm/mV.
+  const gridLeft = 0;
+  const gridRight = 700;
+  const gridTop = 100;
+  const gridBottom = 570;
+  const smallSquare = 7;
+  const largeSquare = smallSquare * 5;
 
-  for (let x = 0; x < 700; x += 20) {
+  for (let x = gridLeft; x <= gridRight; x += smallSquare) {
+    const major = Math.round(x / smallSquare) % 5 === 0;
+    ctx.strokeStyle = major ? "#294744" : "#172b2a";
+    ctx.lineWidth = major ? 1.15 : 0.55;
     ctx.beginPath();
-    ctx.moveTo(x, 100);
-    ctx.lineTo(x, 570);
+    ctx.moveTo(x, gridTop);
+    ctx.lineTo(x, gridBottom);
     ctx.stroke();
   }
 
-  for (let y = 100; y < 570; y += 20) {
+  for (let y = gridTop; y <= gridBottom; y += smallSquare) {
+    const major = Math.round((y - gridTop) / smallSquare) % 5 === 0;
+    ctx.strokeStyle = major ? "#294744" : "#172b2a";
+    ctx.lineWidth = major ? 1.15 : 0.55;
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(1024, y);
+    ctx.moveTo(gridLeft, y);
+    ctx.lineTo(gridRight, y);
     ctx.stroke();
   }
 
@@ -608,6 +619,9 @@ function drawECG() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "bold 30px Arial";
   ctx.fillText("CARDIO-SIM MONITOR", 25, 45);
+  ctx.fillStyle = "#8da6ad";
+  ctx.font = "14px Arial";
+  ctx.fillText("25 mm/s   |   10 mm/mV", 485, 45);
 
   
 if (profile) {
@@ -623,16 +637,23 @@ if (profile) {
     const t = x / 700 * 4 + elapsed;
     let wave = 0;
 
-    // RITMI SINUSALI
+    // RITMO SINUSALE: onde P, QRS e T con intervalli in secondi
     if (profile.type === "sinus") {
       const cycle = 60 / profile.bpm;
-      const phase = ((t % cycle) + cycle) % cycle / cycle;
+      const phase = ((t % cycle) + cycle) % cycle;
+      const gaussian = (center, width, amplitude) =>
+        amplitude * Math.exp(-0.5 * Math.pow((phase - center) / width, 2));
 
-      wave += 0.12 * Math.exp(-Math.pow((phase - 0.16) / 0.025, 2));
-      wave -= 0.12 * Math.exp(-Math.pow((phase - 0.34) / 0.008, 2));
-      wave += 1.0 * Math.exp(-Math.pow((phase - 0.36) / 0.012, 2));
-      wave -= 0.28 * Math.exp(-Math.pow((phase - 0.39) / 0.015, 2));
-      wave += 0.30 * Math.exp(-Math.pow((phase - 0.63) / 0.06, 2));
+      // Morfologia di riferimento: P, Q, R, S e T.
+      // L'asse verticale usa circa 70 px per 1 mV (10 mm/mV).
+      wave += gaussian(0.16, 0.026, 0.12);   // onda P
+      wave += gaussian(0.295, 0.010, -0.15); // onda Q
+      wave += gaussian(0.320, 0.012, 1.00);  // onda R
+      wave += gaussian(0.348, 0.014, -0.25); // onda S
+      wave += gaussian(0.56, 0.065, 0.30);   // onda T
+
+      // Minima oscillazione della linea di base.
+      wave += 0.006 * Math.sin(2 * Math.PI * t * 0.25);
     }
 
     // FIBRILLAZIONE ATRIALE
@@ -740,7 +761,7 @@ if (profile) {
       wave -= 0.2 * Math.exp(-Math.pow((phase - 0.5) / 0.07, 2));
     }
 
-    const y = 340 - wave * 115;
+    const y = 340 - wave * 70;
 
     if (x === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
