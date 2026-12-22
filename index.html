@@ -2332,8 +2332,10 @@ let seatedLastX = 0;
 let seatedLastY = 0;
 let seatedDragPitch = 0;
 renderer.domElement.style.cursor = "default";
-renderer.domElement.addEventListener("mousedown", event => {
+document.addEventListener("mousedown", event => {
   if ((!seated && !anatomyOrbitTarget) || event.button !== 0) return;
+  const target = event.target;
+  if (target && target.closest && target.closest("#anatomy-panel button, #anatomy-panel input, #anatomy-launcher")) return;
   seatedLookDragging = true;
   seatedLastX = event.clientX;
   seatedLastY = event.clientY;
