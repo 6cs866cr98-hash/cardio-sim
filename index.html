@@ -993,30 +993,49 @@ if (profile) {
     }
     return rawWave * lead.gain * lead.polarity;
   };
+  // Morfologia ischemica territoriale semplificata:
+  // ST, T e onde Q/R sono distribuiti per derivazione.
+  // Non rappresenta una stadiazione temporale né criteri diagnostici.
   const territoryPatternValue = (wave, time, leadName) => {
     const p = phaseAt(time, cycle);
     let st = 0;
-    let invertT = false;
+    let tChange = 0;
+    let qChange = 0;
+    let rChange = 0;
+    let sChange = 0;
     const set = (leads) => leads.includes(leadName);
 
     if (profile.type === "stemi_anterior") {
-      if (set(["V1","V2","V3","V4"])) { st = 0.24; invertT = true; }
-      else if (set(["II","III","aVF"])) st = -0.12;
+      if (set(["V1","V2","V3","V4"])) {
+        st = 0.24; tChange = -0.48;
+        if (set(["V2","V3","V4"])) qChange = -0.18;
+      } else if (set(["II","III","aVF"])) st = -0.12;
     } else if (profile.type === "stemi_inferior") {
-      if (set(["II","III","aVF"])) { st = 0.24; invertT = true; }
-      else if (set(["I","aVL"])) st = -0.12;
+      if (set(["II","III","aVF"])) {
+        st = 0.24; tChange = -0.45;
+        qChange = -0.18;
+      } else if (set(["I","aVL"])) st = -0.12;
     } else if (profile.type === "stemi_lateral") {
-      if (set(["I","aVL","V5","V6"])) { st = 0.22; invertT = true; }
-      else if (set(["III","aVF"])) st = -0.11;
+      if (set(["I","aVL","V5","V6"])) {
+        st = 0.22; tChange = -0.44;
+        qChange = -0.16;
+      } else if (set(["III","aVF"])) st = -0.11;
     } else if (profile.type === "stemi_posterior") {
-      if (set(["V1","V2","V3"])) st = -0.20;
+      if (set(["V1","V2","V3"])) {
+        st = -0.20;
+        rChange = 0.38;
+        sChange = 0.12;
+      }
     } else if (profile.type === "subendocardial") {
       if (set(["I","II","III","aVL","aVF","V4","V5","V6"])) st = -0.16;
       else if (leadName === "aVR") st = 0.10;
     }
 
-    if (st !== 0) wave += st * gaussian(p, 0.46, 0.055, 1);
-    if (invertT) wave -= 0.48 * gaussian(p, 0.57, 0.065, 1);
+    if (qChange) wave += qChange * gaussian(p, 0.295, 0.018, 1);
+    if (rChange) wave += rChange * gaussian(p, 0.320, 0.025, 1);
+    if (sChange) wave += sChange * gaussian(p, 0.350, 0.020, 1);
+    if (st) wave += st * gaussian(p, 0.46, 0.055, 1);
+    if (tChange) wave += tChange * gaussian(p, 0.57, 0.065, 1);
     return wave;
   };
 
