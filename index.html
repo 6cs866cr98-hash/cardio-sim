@@ -695,8 +695,15 @@ if (profile) {
       wave += 0.004 * Math.sin(2 * Math.PI * t * 0.25);
     }
     else if (profile.type === "sinus_arrhythmia") {
-      const variableCycle = cycle * (1 + 0.16 * Math.sin(2 * Math.PI * t / 5));
-      wave = normalComplex(phaseAt(t, variableCycle));
+      // La frequenza varia in modo respiratorio e continuo.
+      // Integrare la frequenza nel tempo evita salti di fase tra un frame e l'altro.
+      const respiratoryOmega = 2 * Math.PI / 5;
+      const respiratoryModulation = 0.16;
+      const integratedPhase =
+        t / cycle +
+        (respiratoryModulation / (respiratoryOmega * cycle)) *
+        (1 - Math.cos(respiratoryOmega * t));
+      wave = normalComplex(phaseAt(integratedPhase, 1));
     }
     else if (profile.type === "sinus_pause") {
       const pauseCycle = 0.82;
