@@ -841,19 +841,20 @@ if (profile) {
     { name: "V3",   gain: 0.92, polarity: 0.55 },
     { name: "V6",   gain: 0.86, polarity: 0.90 }
   ];
-  const cellWidth = 175;
-  const rowHeight = (gridBottom - gridTop) / 3;
-  const leadAmplitude = 43;
+  const cellWidth = gridRight / 4;
+  const leadAmplitude = 38;
 
+  // Tre righe da quattro derivazioni, come nel layout ECG standard.
+  // La quarta riga è una striscia di ritmo lunga in derivazione II.
   ctx.strokeStyle = "#365b58";
   ctx.lineWidth = 1.2;
   for (let col = 1; col < 4; col++) {
     ctx.beginPath();
     ctx.moveTo(col * cellWidth, gridTop);
-    ctx.lineTo(col * cellWidth, gridBottom);
+    ctx.lineTo(col * cellWidth, gridBottom - rowHeight);
     ctx.stroke();
   }
-  for (let row = 1; row < 3; row++) {
+  for (let row = 1; row < 4; row++) {
     ctx.beginPath();
     ctx.moveTo(gridLeft, gridTop + row * rowHeight);
     ctx.lineTo(gridRight, gridTop + row * rowHeight);
@@ -865,14 +866,14 @@ if (profile) {
     const row = Math.floor(index / 4);
     const left = col * cellWidth;
     const top = gridTop + row * rowHeight;
-    const baseline = top + rowHeight * 0.57;
+    const baseline = top + rowHeight * 0.59;
 
     ctx.fillStyle = "#d7f4ed";
-    ctx.font = "bold 17px Arial";
-    ctx.fillText(lead.name, left + 8, top + 22);
+    ctx.font = "bold 16px Arial";
+    ctx.fillText(lead.name, left + 7, top + 19);
 
     ctx.strokeStyle = "#00ff88";
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     for (let px = 0; px < cellWidth; px++) {
       const t = elapsed + (px / cellWidth) * 1.05;
@@ -883,6 +884,24 @@ if (profile) {
     }
     ctx.stroke();
   });
+
+  // Striscia di ritmo continua in DII, utile per osservare la regolarità.
+  const rhythmTop = gridTop + 3 * rowHeight;
+  const rhythmBaseline = rhythmTop + rowHeight * 0.59;
+  ctx.fillStyle = "#d7f4ed";
+  ctx.font = "bold 16px Arial";
+  ctx.fillText("II", 8, rhythmTop + 19);
+  ctx.strokeStyle = "#00ff88";
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let px = 0; px < gridRight; px++) {
+    const t = elapsed + (px / gridRight) * 4.2;
+    const wave = sampleECG(t);
+    const y = rhythmBaseline - wave * leadAmplitude;
+    if (px === 0) ctx.moveTo(px, y);
+    else ctx.lineTo(px, y);
+  }
+  ctx.stroke();
 
 } else {
   ctx.fillStyle = "#ffcc44";
