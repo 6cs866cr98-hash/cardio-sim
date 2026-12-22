@@ -117,6 +117,23 @@ button:hover { background: #0aa99a; }
 #start h2 { margin:12px 0 8px; }
 .start-intro { color:#c0d0d5; margin:0 0 24px; }
 #specialty-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; width:100%; }
+.main-menu-buttons { display:flex; flex-direction:column; gap:10px; width:min(340px,100%); margin:28px auto 18px; }
+.main-menu-button { width:100%; background:#102630; border:1px solid #34515f; padding:15px 22px; font-size:14px; letter-spacing:2px; font-weight:bold; }
+.main-menu-button:hover { background:#173b43; border-color:#43e6ce; }
+.main-menu-button.primary { background:#087e79; border:1px solid #43e6ce; font-size:17px; }
+.menu-version { color:#718b94; font-size:10px; letter-spacing:2px; }
+.menu-actions { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+.secondary-menu-button { background:#203642; border:1px solid #426171; }
+.info-view { width:min(620px,100%); margin:auto; }
+.info-view h3 { color:#43e6ce; letter-spacing:2px; }
+#info-content { color:#c0d0d5; line-height:1.7; margin:18px 0 24px; background:#102630; border:1px solid #34515f; border-radius:10px; padding:18px; text-align:left; }
+#info-content p { margin:8px 0; }
+#info-content ul { padding-left:20px; }
+@media (max-width:620px) {
+  #specialty-grid { grid-template-columns:1fr; }
+  #specialty-grid .specialty-card { min-height:95px; }
+  .menu-actions > button { flex:1; min-width:150px; }
+}
 #specialty-grid .specialty-card {
   min-height:150px; padding:18px 14px; text-align:left; display:flex;
   flex-direction:column; gap:12px; background:#102630; border:1px solid #34515f;
@@ -163,26 +180,49 @@ button:hover { background: #0aa99a; }
   <div class="start-shell">
     <div class="start-kicker">MEDICAL SURGERY SIMULATOR</div>
     <h2>CARDIO-SIM</h2>
-    <p class="start-intro">Seleziona la specialità da esplorare</p>
-    <div id="specialty-grid">
-      <button class="specialty-card selected" data-specialty="cardiac" onclick="selectSpecialty('cardiac')">
-        <span class="specialty-number">01</span>
-        <strong>Cardiochirurgia</strong>
-        <small>Cuore · Valvole · Aorta · Coronarie</small>
-      </button>
-      <button class="specialty-card" data-specialty="thoracic" onclick="selectSpecialty('thoracic')">
-        <span class="specialty-number">02</span>
-        <strong>Chirurgia toracica</strong>
-        <small>Polmoni · Pleura · Mediastino</small>
-      </button>
-      <button class="specialty-card" data-specialty="vascular" onclick="selectSpecialty('vascular')">
-        <span class="specialty-number">03</span>
-        <strong>Chirurgia vascolare</strong>
-        <small>Arterie · Vene · Aorta</small>
-      </button>
-    </div>
-    <div id="specialty-description">Percorsi di chirurgia del cuore e dei grandi vasi.</div>
-    <button id="enter">ENTRA IN CARDIOCHIRURGIA</button>
+    <section id="main-menu" class="menu-view">
+      <p class="start-intro">SIMULAZIONE CHIRURGICA INTERATTIVA</p>
+      <div class="main-menu-buttons">
+        <button class="main-menu-button primary" onclick="showMenuView('specialties')">GIOCA</button>
+        <button class="main-menu-button" onclick="showMenuView('credits')">CREDITS</button>
+        <button class="main-menu-button" onclick="showMenuView('patch')">PATCH NOTES</button>
+        <button class="main-menu-button" onclick="showMenuView('info')">INFO</button>
+        <button class="main-menu-button" onclick="showMenuView('more')">ALTRO</button>
+      </div>
+      <div class="menu-version">CARDIO-SIM · EARLY DEVELOPMENT</div>
+    </section>
+
+    <section id="specialty-menu" class="menu-view" style="display:none">
+      <p class="start-intro">SCEGLI LA SPECIALITÀ</p>
+      <div id="specialty-grid">
+        <button class="specialty-card selected" data-specialty="cardiac" onclick="selectSpecialty('cardiac')">
+          <span class="specialty-number">01</span>
+          <strong>Cardiochirurgia</strong>
+          <small>Cuore · Valvole · Aorta · Coronarie</small>
+        </button>
+        <button class="specialty-card" data-specialty="thoracic" onclick="selectSpecialty('thoracic')">
+          <span class="specialty-number">02</span>
+          <strong>Chirurgia toracica</strong>
+          <small>Polmoni · Pleura · Mediastino</small>
+        </button>
+        <button class="specialty-card" data-specialty="vascular" onclick="selectSpecialty('vascular')">
+          <span class="specialty-number">03</span>
+          <strong>Chirurgia vascolare</strong>
+          <small>Arterie · Vene · Aorta</small>
+        </button>
+      </div>
+      <div id="specialty-description">Percorsi di chirurgia del cuore e dei grandi vasi.</div>
+      <div class="menu-actions">
+        <button class="secondary-menu-button" onclick="showMenuView('main')">INDIETRO</button>
+        <button id="enter">ENTRA IN CARDIOCHIRURGIA</button>
+      </div>
+    </section>
+
+    <section id="info-menu" class="menu-view info-view" style="display:none">
+      <h3 id="info-title">INFO</h3>
+      <div id="info-content"></div>
+      <button class="secondary-menu-button" onclick="showMenuView('main')">TORNA AL MENU</button>
+    </section>
     <div id="message">Simulazione didattica 3D · Ambiente in sviluppo</div>
   </div>
 </div>
@@ -1815,6 +1855,27 @@ const specialtyInfo = {
   }
 };
 window.selectedSpecialty = "cardiac";
+
+function showMenuView(view) {
+  document.getElementById("main-menu").style.display = view === "main" ? "block" : "none";
+  document.getElementById("specialty-menu").style.display = view === "specialties" ? "block" : "none";
+  const infoPanel = document.getElementById("info-menu");
+  if (view === "credits" || view === "patch" || view === "info" || view === "more") {
+    infoPanel.style.display = "block";
+    const title = document.getElementById("info-title");
+    const content = document.getElementById("info-content");
+    const pages = {
+      credits: ["CREDITS", "<p><strong>CARDIO-SIM</strong></p><p>Progetto didattico indipendente in fase di sviluppo.</p><p>Motore 3D: Three.js · Modelli e risorse esterne: attribuzioni da completare nella versione pubblica.</p>"],
+      patch: ["PATCH NOTES", "<p><strong>Versione di sviluppo</strong></p><ul><li>Ambiente 3D della sala operatoria.</li><li>Monitor ECG a 12 derivazioni e libreria dei ritmi.</li><li>Monitoraggio multiparametrico simulato.</li><li>Nuovo menu principale e selezione delle specialità.</li></ul>"],
+      info: ["INFO", "<p>CARDIO-SIM è un progetto di simulazione medica a scopo didattico.</p><p>Le rappresentazioni e i parametri sono semplificati e non devono essere utilizzati per decisioni cliniche reali.</p>"],
+      more: ["ALTRO", "<p>Altre sezioni e impostazioni saranno aggiunte durante lo sviluppo.</p><p>Questa area potrà ospitare impostazioni, controlli e contenuti aggiuntivi.</p>"]
+    };
+    title.textContent = pages[view][0];
+    content.innerHTML = pages[view][1];
+  } else {
+    infoPanel.style.display = "none";
+  }
+}
 function selectSpecialty(key) {
   const info = specialtyInfo[key];
   if (!info) return;
