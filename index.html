@@ -624,7 +624,6 @@ function drawECG(timestamp = performance.now()) {
   // La scena 3D continua a renderizzare a piena frequenza; il canvas ECG
   // viene aggiornato a 30 fps per ridurre il costo della texture sul Mac.
   if (timestamp - lastEcgDrawTime < 1000 / 30) {
-    requestAnimationFrame(drawECG);
     return;
   }
   lastEcgDrawTime = timestamp;
@@ -1287,7 +1286,8 @@ if (profile) {
     monitorZoomContext.drawImage(canvas, 0, 0, monitorZoomCanvas.width, monitorZoomCanvas.height);
   }
 
-  requestAnimationFrame(drawECG);
+  // TEST TEMPORANEO: aggiornamento continuo ECG disattivato.
+  // drawECG() viene eseguito una sola volta all'avvio.
 }
 
 drawECG();
