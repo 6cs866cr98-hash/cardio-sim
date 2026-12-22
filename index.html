@@ -1617,7 +1617,13 @@ function animate(){
   fpsFrameCount++;
   const fpsSampleDuration = frameNow - fpsLastSample;
   if (fpsSampleDuration >= 500) {
-    fpsCounter.textContent = "FPS SCENA: " + Math.round(fpsFrameCount * 1000 / fpsSampleDuration);
+    const fpsValue = Math.round(fpsFrameCount * 1000 / fpsSampleDuration);
+    const renderCalls = renderer.info.render.calls;
+    const renderTriangles = renderer.info.render.triangles;
+    fpsCounter.textContent =
+      "FPS SCENA: " + fpsValue +
+      " | DRAW CALLS: " + renderCalls +
+      " | TRIANGOLI: " + renderTriangles;
     fpsFrameCount = 0;
     fpsLastSample = frameNow;
   }
