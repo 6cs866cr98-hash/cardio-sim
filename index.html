@@ -624,43 +624,48 @@ function(gltf) {
 patient.traverse((child) => {
   if (!child.isMesh) return;
 
-  child.material = child.material.clone();
+  const sourceMaterials = Array.isArray(child.material) ? child.material : [child.material];
+  const clonedMaterials = sourceMaterials.map(material => material ? material.clone() : material);
+  child.material = Array.isArray(child.material) ? clonedMaterials : clonedMaterials[0];
 
-  const name = child.name.toLowerCase();
-
+  const name = (child.name || "").toLowerCase();
   if (name === "eye_l" || name === "eye_r") {
     child.visible = false;
   }
-  else if (name === "skin_1") {
-    child.material.color.set(0xd9a982);
-  }
-  else if (name.includes("arter")) {
-    child.material.color.set(0xc62828);
-  }
-  else if (name.includes("vein") || name.includes("vena")) {
-    child.material.color.set(0x2455a4);
-  }
-  else if (name.includes("heart")) {
-    child.material.color.set(0x9e2525);
-  }
-  else if (name.includes("lung")) {
-    child.material.color.set(0xe99a9a);
-  }
-  else if ([
-    "liver", "stomach", "spleen", "pancreas",
-    "kidney_l", "kidney_r", "gallbladder",
-    "small_intestine", "bladder"
-  ].includes(name)) {
-    child.material.color.set(0xb87565);
-  }
 
-  if (
-    name.includes("neck") ||
-    name.includes("sternum") ||
-    name.includes("bone") ||
-    name.includes("cartilage")
-  ) {
-    child.material.color.set(0xd9a982);
+  // Palette anatomica più leggibile: conserva le texture originali,
+  // ma aumenta la distinzione cromatica tra i diversi tessuti.
+  let tissueColor = null;
+  if (name === "skin_1" || name.includes("skin")) tissueColor = 0xd9a982;
+  else if (name.includes("arter")) tissueColor = 0xe0443e;
+  else if (name.includes("vein") || name.includes("vena")) tissueColor = 0x3978c5;
+  else if (name.includes("heart") || name.includes("cardiac")) tissueColor = 0xc43b48;
+  else if (name.includes("lung") || name.includes("pleura")) tissueColor = 0xe99aab;
+  else if (name.includes("liver")) tissueColor = 0x9b5948;
+  else if (name.includes("stomach")) tissueColor = 0xe6a078;
+  else if (name.includes("spleen")) tissueColor = 0x85506f;
+  else if (name.includes("pancreas")) tissueColor = 0xd99b68;
+  else if (name.includes("kidney")) tissueColor = 0xa94e55;
+  else if (name.includes("gallbladder")) tissueColor = 0x8eaa55;
+  else if (name.includes("intestin") || name.includes("bowel")) tissueColor = 0xd98b75;
+  else if (name.includes("bladder")) tissueColor = 0xd68b9b;
+  else if (name.includes("lymph") || name.includes("node")) tissueColor = 0xb58acb;
+  else if (name.includes("bone") || name.includes("sternum") || name.includes("rib") || name.includes("cartilage") || name.includes("neck")) tissueColor = 0xe2c69b;
+
+  if (tissueColor !== null) {
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    materials.forEach(material => {
+      if (!material) return;
+      if (material.color) material.color.setHex(tissueColor);
+      if ("roughness" in material) material.roughness = 0.72;
+      if ("metalness" in material) material.metalness = 0.0;
+      // Una lieve componente emissiva aiuta a leggere i dettagli senza effetto neon.
+      if (material.emissive) {
+        material.emissive.setHex(tissueColor);
+        material.emissiveIntensity = 0.10;
+      }
+      material.needsUpdate = true;
+    });
   }
 
   if (child.visible && child.geometry) {
@@ -669,7 +674,6 @@ patient.traverse((child) => {
       ? geometry.index.count / 3
       : (geometry.attributes.position?.count || 0) / 3;
   }
-  child.material.needsUpdate = true;
 });
 
     // Orientamento orizzontale
