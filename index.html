@@ -752,6 +752,22 @@ patient.traverse((child) => {
     patient.position.z = -0.5 - center.z;
 
     scene.add(patient);
+
+    // DIAGNOSTICA TEMPORANEA: inventario nomi nodo/mesh del GLB
+    // Non modifica geometrie, materiali o comportamento del simulatore.
+    const cardiacModelInventory = [];
+    patient.traverse((node) => {
+      if (!node.name) return;
+      cardiacModelInventory.push({
+        name: node.name,
+        type: node.type,
+        isMesh: !!node.isMesh,
+        parent: node.parent ? node.parent.name : ""
+      });
+    });
+    console.info("CARDIO-SIM GLB INVENTORY", cardiacModelInventory);
+    console.info("CARDIO-SIM HEART MATCHES", cardiacModelInventory.filter(item => /heart|cardiac|myocard|ventric|atri|cuore/i.test(item.name)));
+
   // ESPLORATORE ANATOMICO: inventario delle strutture presenti nel modello
 const anatomyMeshes = [];
 const anatomySeenNames = new Set();
