@@ -763,6 +763,40 @@ patient.traverse((node) => {
   anatomySeenNames.add(rawName);
 });
 
+// BATTITO CARDIACO: individua la mesh anatomica esistente e conserva la scala originale.
+const heartPulseTargets = [];
+patient.traverse((node) => {
+  if (!node.isMesh || !/(heart|cardiac)/i.test(node.name || "")) return;
+  heartPulseTargets.push({ node, baseScale: node.scale.clone() });
+});
+const heartPulseStartedAt = performance.now();
+
+function updateHeartPulse(now) {
+  if (!heartPulseTargets.length) return;
+
+  const rhythmName = window.selectedECG || "Ritmo sinusale normale";
+  const profile = ecgProfiles[rhythmName];
+  const fallbackVitals = { hr: 72, pulse: true };
+  const vitals = profile ? (simulatedVitals[profile.type] || fallbackVitals) : fallbackVitals;
+  const bpm = profile && profile.bpm !== null ? profile.bpm : vitals.hr;
+
+  if (vitals.pulse === false || !bpm || bpm <= 0) {
+    heartPulseTargets.forEach(({ node, baseScale }) => node.scale.copy(baseScale));
+    return;
+  }
+
+  const cyclePhase = (((now - heartPulseStartedAt) / 1000) * bpm / 60) % 1;
+  // Contrazione breve e rilassamento più morbido; ampiezza contenuta per non deformare l'anatomia.
+  const primaryBeat = Math.exp(-0.5 * Math.pow((cyclePhase - 0.16) / 0.095, 2));
+  const secondaryBeat = 0.22 * Math.exp(-0.5 * Math.pow((cyclePhase - 0.34) / 0.075, 2));
+  const pulseScale = 1 + 0.032 * Math.min(1, primaryBeat + secondaryBeat);
+
+  heartPulseTargets.forEach(({ node, baseScale }) => {
+    node.scale.copy(baseScale).multiplyScalar(pulseScale);
+  });
+}
+
+
 function anatomyLabel(raw) {
   return String(raw).replace(/([a-z])([A-Z])/g, "$1 $2")
     .replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim()
@@ -2586,6 +2620,7 @@ function animate(){
   const deltaSeconds = Math.min((frameNow - previousFrameTime) / 1000, 0.05);
   previousFrameTime = frameNow;
   const movementFrameScale = deltaSeconds * 60;
+  updateHeartPulse(frameNow);
   // AGGIORNAMENTO TRANSIZIONE TELECAMERA
 if (cameraTransition) {
   const transition = cameraTransition;
