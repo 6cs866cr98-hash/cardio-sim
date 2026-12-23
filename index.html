@@ -629,6 +629,10 @@ scene.add(surgicalLampLight);
 
 // PAZIENTE: MODELLO SEMPLIFICATO
 
+// Variabili condivise tra caricamento del paziente e ciclo animate().
+let animatedHeartMesh = null;
+let heartBaseScale = null;
+
 const loader = new THREE.GLTFLoader();
 
 loader.setMeshoptDecoder(MeshoptDecoder);
@@ -754,8 +758,7 @@ patient.traverse((child) => {
     scene.add(patient);
 
     // ANIMAZIONE CARDIACA ISOLATA: conserva la scala originale della sola mesh cuore.
-    let animatedHeartMesh = null;
-    let heartBaseScale = null;
+    // Individua la mesh cardiaca: le variabili sono dichiarate nello scope globale.
     patient.traverse((node) => {
       if (!animatedHeartMesh && node.isMesh && node.name && node.name.trim().toLowerCase() === "heart") {
         animatedHeartMesh = node;
