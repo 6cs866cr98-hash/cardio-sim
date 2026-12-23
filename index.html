@@ -521,9 +521,6 @@ if (!window.THREE) {
 
 const scene = new THREE.Scene();
 let patientTriangleCount = 0;
-// Cuore del modello: riferimento e scala originale per la pulsazione sincronizzata.
-let animatedHeartMesh = null;
-let animatedHeartBaseScale = null;
 let theatreTriangleCount = 0;
 scene.background = new THREE.Color(0x9aaeb5);
 scene.fog = new THREE.Fog(0x9aaeb5, 15, 32);
@@ -756,16 +753,20 @@ patient.traverse((child) => {
 
     scene.add(patient);
 
-    // Individua il cuore anatomico noto nel GLB e conserva la scala di base.
+    // DIAGNOSTICA TEMPORANEA: inventario nomi nodo/mesh del GLB
+    // Non modifica geometrie, materiali o comportamento del simulatore.
+    const cardiacModelInventory = [];
     patient.traverse((node) => {
-      if (node.isMesh && node.name === "heart") {
-        animatedHeartMesh = node;
-        animatedHeartBaseScale = node.scale.clone();
-      }
+      if (!node.name) return;
+      cardiacModelInventory.push({
+        name: node.name,
+        type: node.type,
+        isMesh: !!node.isMesh,
+        parent: node.parent ? node.parent.name : ""
+      });
     });
-    if (animatedHeartMesh) {
-      console.info("CARDIO-SIM: cuore pronto per pulsazione ECG", animatedHeartMesh.name);
-    }
+    console.info("CARDIO-SIM GLB INVENTORY", cardiacModelInventory);
+    console.info("CARDIO-SIM HEART MATCHES", cardiacModelInventory.filter(item => /heart|cardiac|myocard|ventric|atri|cuore/i.test(item.name)));
 
   // ESPLORATORE ANATOMICO: inventario delle strutture presenti nel modello
 const anatomyMeshes = [];
@@ -2633,34 +2634,6 @@ if (cameraTransition) {
     if (callback) callback();
   }
 }
-  // PULSAZIONE CARDIACA 3D sincronizzata alla frequenza del ritmo ECG.
-  // Movimento volutamente minimo; i ritmi senza polso non producono pulsazione.
-  if (animatedHeartMesh && animatedHeartBaseScale) {
-    const rhythmName = window.selectedECG || "Ritmo sinusale normale";
-    const rhythmProfile = ecgProfiles[rhythmName];
-    const fallbackVitals = { hr: 72, pulse: true };
-    const rhythmVitals = rhythmProfile
-      ? (simulatedVitals[rhythmProfile.type] || fallbackVitals)
-      : fallbackVitals;
-    const heartRate = rhythmProfile && rhythmProfile.bpm !== null
-      ? rhythmProfile.bpm
-      : rhythmVitals.hr;
-    if (rhythmVitals.pulse && Number.isFinite(heartRate) && heartRate > 0) {
-      const beatPeriod = 60000 / heartRate;
-      const beatPhase = (frameNow % beatPeriod) / beatPeriod;
-      // Espansione rapida, ritorno morbido: ampiezza circa 3%.
-      const systole = Math.exp(-Math.pow((beatPhase - 0.18) / 0.105, 2));
-      const pulseScale = 1 + 0.03 * systole;
-      animatedHeartMesh.scale.set(
-        animatedHeartBaseScale.x * pulseScale,
-        animatedHeartBaseScale.y * pulseScale,
-        animatedHeartBaseScale.z * pulseScale
-      );
-    } else {
-      animatedHeartMesh.scale.copy(animatedHeartBaseScale);
-    }
-  }
-
   // RILEVAMENTO VICINANZA MONITOR ECG
   if (monitorWorldPosition) {
     monitorNear = camera.position.distanceTo(monitorWorldPosition) < 2.6 && !seated;
