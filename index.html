@@ -2722,11 +2722,17 @@ if(keys["KeyD"] && canMove(right))
     );
   }
 
-  // Pulsazione visiva leggera e autonoma: non modifica il resto del paziente.
+  // Battito cardiaco: contrazione breve e rilassamento graduale.
+  // La deformazione resta limitata alla mesh del cuore.
   if (animatedHeartMesh && heartBaseScale) {
     const beatWave = Math.max(0, Math.sin(frameNow * 0.001 * 2 * Math.PI * 1.2));
-    const pulse = Math.pow(beatWave, 10);
-    animatedHeartMesh.scale.copy(heartBaseScale).multiplyScalar(1 + 0.025 * pulse);
+    const contraction = Math.pow(beatWave, 8);
+
+    animatedHeartMesh.scale.set(
+      heartBaseScale.x * (1 - 0.012 * contraction),
+      heartBaseScale.y * (1 + 0.025 * contraction),
+      heartBaseScale.z * (1 - 0.012 * contraction)
+    );
   }
 
   renderer.render(scene,camera);
