@@ -753,6 +753,17 @@ patient.traverse((child) => {
 
     scene.add(patient);
 
+    // ANIMAZIONE CARDIACA ISOLATA: conserva la scala originale della sola mesh cuore.
+    let animatedHeartMesh = null;
+    let heartBaseScale = null;
+    patient.traverse((node) => {
+      if (!animatedHeartMesh && node.isMesh && node.name && node.name.trim().toLowerCase() === "heart") {
+        animatedHeartMesh = node;
+        heartBaseScale = node.scale.clone();
+      }
+    });
+    console.info("CARDIO-SIM HEART ANIMATION READY", !!animatedHeartMesh);
+
     // DIAGNOSTICA TEMPORANEA: inventario nomi nodo/mesh del GLB
     // Non modifica geometrie, materiali o comportamento del simulatore.
     const cardiacModelInventory = [];
@@ -2706,6 +2717,13 @@ if(keys["KeyD"] && canMove(right))
       1.3 + Math.sin(menuTime * 0.6) * 0.025,
       0
     );
+  }
+
+  // Pulsazione visiva leggera e autonoma: non modifica il resto del paziente.
+  if (animatedHeartMesh && heartBaseScale) {
+    const beatWave = Math.max(0, Math.sin(frameNow * 0.001 * 2 * Math.PI * 1.2));
+    const pulse = Math.pow(beatWave, 10);
+    animatedHeartMesh.scale.copy(heartBaseScale).multiplyScalar(1 + 0.025 * pulse);
   }
 
   renderer.render(scene,camera);
