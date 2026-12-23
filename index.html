@@ -962,6 +962,15 @@ anatomyPanel.id = "anatomy-panel";
 anatomyPanel.innerHTML = '<header><strong>ANATOMY EXPLORER</strong><p>Seleziona una struttura dall’elenco oppure cliccala direttamente nel modello 3D.</p><button id="anatomy-restore" type="button">MOSTRA TUTTO</button><button id="anatomy-close" aria-label="Chiudi">×</button></header><div id="anatomy-section-controls"><div class="section-title">SEZIONE ANATOMICA</div><div class="section-row"><label for="anatomy-section-axis">Piano</label><select id="anatomy-section-axis"><option value="x">Sagittale · X</option><option value="y">Trasversale · Y</option><option value="z">Rimuovi parte anteriore · Z</option></select><button id="anatomy-section-toggle" type="button" aria-pressed="false">ATTIVA</button></div><input id="anatomy-section-position" type="range" min="0" max="1000" value="500"><div class="section-row"><span id="anatomy-section-value">Centro</span><button id="anatomy-section-invert" type="button">INVERTI LATO</button><button id="anatomy-section-reset" type="button">RESET</button></div><p>In modalità “Rimuovi parte anteriore”, lo slider elimina progressivamente la parte davanti del paziente per esporre gli organi. Gli altri piani dividono il modello lungo gli assi anatomici. Non vengono generate superfici di taglio chiuse.</p></div><div id="anatomy-systems" aria-label="Filtri dei sistemi anatomici"></div><input id="anatomy-search" type="search" placeholder="Cerca una struttura..."><div id="anatomy-list"></div><div id="anatomy-detail">Seleziona una struttura per visualizzarne il nome e la categoria.</div>';
 document.body.appendChild(anatomyPanel);
 
+// Pulsante per una vista didattica trasparente del distretto toracico.
+const thoraxViewButton = document.createElement("button");
+thoraxViewButton.id = "anatomy-thorax-view";
+thoraxViewButton.type = "button";
+thoraxViewButton.className = "anatomy-system";
+thoraxViewButton.textContent = "VISTA TORACICA DIDATTICA";
+thoraxViewButton.style.cssText = "display:block;margin:10px 12px;width:calc(100% - 24px);text-align:center;";
+anatomyPanel.insertBefore(thoraxViewButton, document.getElementById("anatomy-systems"));
+
 const anatomyOriginalVisibility = new Map(anatomyMeshes.map(mesh => [mesh.uuid, mesh.visible]));
 const anatomySystemState = new Map();
 const anatomySystemDefinitions = [
@@ -1075,6 +1084,38 @@ function restoreAnatomyOpacity() {
     });
   });
 }
+let thoraxStudyViewActive = false;
+function setThoraxStudyView(enabled) {
+  thoraxStudyViewActive = enabled;
+  thoraxViewButton.classList.toggle("active", enabled);
+  if (!enabled) {
+    restoreAnatomyOpacity();
+    return;
+  }
+  resetAnatomySection();
+  restoreAnatomyHighlight();
+  const thoracicPattern = /heart|cardiac|lung|pleur|sternum|rib|intercostal|aorta|arteries_thorax|veins_thorax|vena_cava|pulmonary_vessels|bronch|trachea|esophag|thymus|diaphragm/i;
+  const skinPattern = /skin|cutaneous|epiderm|dermis/i;
+  anatomyMeshes.forEach(mesh => {
+    const name = (mesh.name || "").toLowerCase();
+    const isSkin = skinPattern.test(name);
+    const isThoracic = thoracicPattern.test(name);
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const original = anatomyOriginalMaterials.get(mesh.uuid) || [];
+    mats.forEach((mat, i) => {
+      const state = original[i];
+      if (!mat || !state) return;
+      const opacity = isSkin
+        ? Math.min(state.opacity, 0.08)
+        : isThoracic ? state.opacity : Math.min(state.opacity, 0.12);
+      mat.transparent = state.transparent || opacity < 1;
+      mat.opacity = opacity;
+      mat.depthWrite = opacity >= 0.95 ? state.depthWrite : false;
+      mat.needsUpdate = true;
+    });
+  });
+}
+thoraxViewButton.addEventListener("click", () => setThoraxStudyView(!thoraxStudyViewActive));
 function restoreAnatomyVisibility() {
   anatomyMeshes.forEach(mesh => {
     mesh.visible = anatomyOriginalVisibility.get(mesh.uuid) ?? true;
@@ -1083,6 +1124,8 @@ function restoreAnatomyVisibility() {
   renderAnatomySystems();
 }
 function restoreAnatomyView() {
+  thoraxStudyViewActive = false;
+  thoraxViewButton.classList.remove("active");
   resetAnatomySection();
   restoreAnatomyCameraView();
   restoreAnatomyHighlight();
@@ -1106,6 +1149,8 @@ function isolateAnatomyMesh(selectedMesh) {
   });
 }
 function selectAnatomyMesh(mesh) {
+  thoraxStudyViewActive = false;
+  thoraxViewButton.classList.remove("active");
   restoreAnatomyHighlight();
   isolateAnatomyMesh(mesh);
   activeAnatomyMesh = mesh;
